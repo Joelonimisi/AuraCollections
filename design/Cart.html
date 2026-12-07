@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart — Aura</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ce2ca3f34af97b81===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6B4DF7',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#F0F1FF',
+        'on-primary-soft': '#181A1C',
+        'secondary': '#E07D47',
+        'on-secondary': '#181A1C',
+        'tertiary': '#4EAC6D',
+        'on-tertiary': '#181A1C',
+        'background': '#FFFFFF',
+        'on-background': '#181A1C',
+        'surface': '#FFFFFF',
+        'on-surface': '#181A1C',
+        'surface-2': '#F3F5F7',
+        'on-surface-2': '#181A1C',
+        'ink': '#181A1C',
+        'ink-2': '#66686D',
+        'line': '#E2E4E7',
+        'inverse': '#1C1E20',
+        'on-inverse': '#FFFFFF',
+        'success': '#159A49',
+        'on-success': '#1F1F1F',
+        'warning': '#C97D00',
+        'on-warning': '#181A1C',
+        'danger': '#D32F34',
+        'on-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top App Bar (Modal Flow: Close Cross) -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-line">
+      <div class="max-w-3xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-md">
+        <a href="../discover/Discover.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Close cart" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </a>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Cart</h1>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-44 flex flex-col gap-section">
+      <!-- 1. Aura Gold Perk Banner (non-dismissible) -->
+      <section aria-label="Aura Gold Perk" class="rounded-lg bg-primary-soft text-on-primary-soft p-gutter-lg flex items-center justify-between gap-gutter-md border border-line">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+          </div>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Aura Gold Perk</h2>
+            <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">You earned 140 reward points on this order</p>
+          </div>
+        </div>
+        <a href="../profile/Profile.html" data-design-text-token="label-md" class="shrink-0 rounded-full bg-surface text-primary border border-line px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+          View Rewards
+        </a>
+      </section>
+
+      <!-- 2. Step Indicator -->
+      <section aria-label="Checkout progress" class="flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="h-1.5 rounded-full bg-primary"></div>
+          <div class="h-1.5 rounded-full bg-surface-2"></div>
+          <div class="h-1.5 rounded-full bg-surface-2"></div>
+        </div>
+        <div class="grid grid-cols-3 text-center">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-primary">Cart</span>
+          <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Shipping</span>
+          <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Payment</span>
+        </div>
+      </section>
+
+      <!-- 3. Selected Items List -->
+      <section aria-labelledby="selected-items-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 id="selected-items-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Selected Items</h2>
+              <span data-design-text-token="label-md" class="rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-md tabular-nums">2</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Arrives by Tue, Dec 8, 2026</p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-md hover:underline shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            <span data-design-text-token="label-md">Edit Cart</span>
+          </button>
+        </div>
+
+        <ul data-component-id="list-cart-items" data-component-type="list" data-component-variant="with-trailing-action" class="flex flex-col gap-gutter-md">
+          <!-- Item 1 -->
+          <li class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0" alt="Silk Charmeuse Midi Dress" class="w-16 h-20 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="cbc551236731b9ae===../../images/silk_slip_dress.jpg">
+            <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Silk Charmeuse Midi Dress</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Apparel · In Stock · Final Sale · Emerald</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-sm rounded-full bg-surface-2 border border-line px-gutter-sm py-gutter-xs shrink-0">
+              <button type="button" aria-label="Decrease quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">−</button>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-ink tabular-nums">1</span>
+              <button type="button" aria-label="Increase quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">+</button>
+            </div>
+          </li>
+
+          <!-- Item 2 -->
+          <li class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBQGykoo80_LCdJlD0GCs5razkaT6TrxeSSRvt1Pyff-LDbc5RYRysLuQO6wqWJW5o9jAR3dov1oPrMC8Oa4WuoRW4v8IJQdpAJ67uVAdGO0xetjpG6JITldoSYY7fcUQoGWHYTj1XijKq9T0VTAwIJ-y66Qwdj7RxAPTMVI44eVKbaJjxr3CyMIVyf78b9DDRWtSGAm3WfjspdXE97pgotRnguxH0s9tfdNCDzLs5-HarIoaINTg" alt="Handcrafted Leather Tote" class="w-16 h-20 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="ddb9ada79a761326===../../images/leather_tote.jpg">
+            <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Handcrafted Leather Tote</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Accessories · In Stock · Standard Ship · Saddle Brown</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-sm rounded-full bg-surface-2 border border-line px-gutter-sm py-gutter-xs shrink-0">
+              <button type="button" aria-label="Decrease quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">−</button>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-ink tabular-nums">1</span>
+              <button type="button" aria-label="Increase quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">+</button>
+            </div>
+          </li>
+
+          <!-- Item 3 -->
+          <li class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJJCMqsh4jHX1680VPunRcJbjAZ4lssXAXq_cH6M7e1yH8eAFajKDng6W0frfdhdx7GySUefo0KQ4g-a6jxoC-IMxuB1pYQGuXx7ZKvRaugWXFnAEL63O1LOB9x5YeFKwEYmYqpSUIqv6RDpdtQhVo-PEf6KUe05OdaXeu_U82rqYu6p_aZQ6k2qIdINeoxWiAaemJl7HCGa5EZeivDwe0WjDOrgP_zbY9bn6Vjwai2FmpBb-sQ2Hv1AM" alt="Cashmere Ribbed Beanie" class="w-16 h-20 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="3d60f8c7e352938a===../../images/cashmere_beanie.jpg">
+            <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Cashmere Ribbed Beanie</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Accessories · In Stock · Gift Boxed · Oat</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-sm rounded-full bg-surface-2 border border-line px-gutter-sm py-gutter-xs shrink-0">
+              <button type="button" aria-label="Decrease quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">−</button>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-ink tabular-nums">1</span>
+              <button type="button" aria-label="Increase quantity" class="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line">+</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 4. Order Summary -->
+      <section aria-labelledby="order-summary-heading" class="rounded-lg border border-line bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="order-summary-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Order Summary</h2>
+          <button type="button" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">Apply Promo Code</button>
+        </div>
+
+        <ul class="flex flex-col gap-gutter-sm border-b border-line pb-gutter-md">
+          <li class="flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Silk Charmeuse Midi Dress · Qty 1 · Size S · Emerald</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-ink tabular-nums shrink-0">$285.00</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Handcrafted Leather Tote · Qty 1 · Saddle Brown</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-ink tabular-nums shrink-0">$420.00</span>
+          </li>
+        </ul>
+
+        <dl class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <dt data-design-text-token="body-md" class="text-body-md text-ink-2">Subtotal</dt>
+            <dd data-design-text-token="body-md" class="text-body-md text-ink tabular-nums">$705.00</dd>
+          </div>
+          <div class="flex items-center justify-between">
+            <dt data-design-text-token="body-md" class="text-body-md text-ink-2">Estimated Shipping</dt>
+            <dd data-design-text-token="body-md" class="text-body-md text-ink tabular-nums">$15.00</dd>
+          </div>
+          <div class="flex items-center justify-between">
+            <dt data-design-text-token="body-md" class="text-body-md text-ink-2">Aura Gold Discount</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-primary tabular-nums">-$35.00</dd>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-sm border-t border-line">
+            <dt data-design-text-token="title-md" class="font-title text-title-md text-ink">Total</dt>
+            <dd data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">$685.00</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <!-- 5. Sticky Action Bar -->
+    <div class="fixed bottom-16 inset-x-0 z-20 bg-surface border-t border-line">
+      <div class="max-w-3xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+        <div class="flex items-center justify-between sm:block">
+          <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 sm:hidden">Total</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">$685.00</span>
+        </div>
+        <div class="grid grid-cols-2 sm:flex items-center gap-gutter-sm">
+          <a href="../shop/Shop.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="inline-flex items-center justify-center rounded-full bg-surface text-ink border border-line px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:bg-surface-2 transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Keep Shopping</span>
+          </a>
+          <a href="../checkout/Checkout.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-md">Proceed to Checkout</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+      <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+        <li>
+          <a href="../discover/Discover.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+          </a>
+        </li>
+        <li>
+          <a href="../shop/Shop.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Shop</span>
+          </a>
+        </li>
+        <li>
+          <a href="../cart/Cart.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary py-gutter-xs">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile/Profile.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

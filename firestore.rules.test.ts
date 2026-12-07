@@ -1,0 +1,100 @@
+/**
+ * Security Rule Verification Scenarios ("Dirty Dozen" Payload Suite)
+ * Run against Firebase Emulator Suite or review alongside security_spec.md.
+ */
+
+export const DIRTY_DOZEN_PAYLOADS = [
+  {
+    name: 'Shadow Field Injection on User Profile Create',
+    path: '/users/userA',
+    operation: 'create',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { uid: 'userA', displayName: 'Attacker', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unverified Admin Email Spoofing',
+    path: '/products/prod1',
+    operation: 'create',
+    auth: { uid: 'spoof', email: 'joelonoruoiza@gmail.com', email_verified: false },
+    payload: { title: 'Fake Item' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Cross-User Order Read',
+    path: '/orders/orderA',
+    operation: 'get',
+    auth: { uid: 'userB', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Order Total Tampering',
+    path: '/orders/orderA',
+    operation: 'update',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { total: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Customer Order Status Escalation to Shipped',
+    path: '/orders/orderA',
+    operation: 'update',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { status: 'shipped' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Support Role Spoofing in Ticket Messages',
+    path: '/supportTickets/ticketA/messages/msg1',
+    operation: 'create',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ticketId: 'ticketA', senderId: 'userA', senderRole: 'support', body: 'Refund approved' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Cross-User Address List Scraping',
+    path: '/users/userA/addresses',
+    operation: 'list',
+    auth: { uid: 'userB', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'ID Poisoning via Oversized or Invalid Characters',
+    path: '/orders/' + 'x'.repeat(200),
+    operation: 'create',
+    auth: { uid: 'userA', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Client Timestamp Forgery on Order Creation',
+    path: '/orders/order1',
+    operation: 'create',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { userId: 'userA', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Non-Admin Product Mutation',
+    path: '/products/silk-charmeuse-slip-dress',
+    operation: 'update',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { price: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Orphaned Product Review Creation',
+    path: '/products/nonexistent-product/reviews/rev1',
+    operation: 'create',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { productId: 'nonexistent-product', userId: 'userA', rating: 5, comment: 'Test' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Blanket Unscoped Order List Query by Non-Admin',
+    path: '/orders',
+    operation: 'list',
+    auth: { uid: 'userA', email_verified: true },
+    query: 'unfiltered collection(/orders)',
+    expected: 'PERMISSION_DENIED',
+  },
+];

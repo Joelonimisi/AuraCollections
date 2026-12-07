@@ -1,0 +1,392 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discover — Aura</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ce2ca3f34af97b81===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6B4DF7',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#F0F1FF',
+        'on-primary-soft': '#181A1C',
+        'secondary': '#E07D47',
+        'on-secondary': '#181A1C',
+        'tertiary': '#4EAC6D',
+        'on-tertiary': '#181A1C',
+        'background': '#FFFFFF',
+        'on-background': '#181A1C',
+        'surface': '#FFFFFF',
+        'on-surface': '#181A1C',
+        'surface-2': '#F3F5F7',
+        'on-surface-2': '#181A1C',
+        'ink': '#181A1C',
+        'ink-2': '#66686D',
+        'line': '#E2E4E7',
+        'inverse': '#1C1E20',
+        'on-inverse': '#FFFFFF',
+        'success': '#159A49',
+        'on-success': '#1F1F1F',
+        'warning': '#C97D00',
+        'on-warning': '#181A1C',
+        'danger': '#D32F34',
+        'on-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-line">
+      <div class="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-md">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search Aura</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-ink-2 absolute left-gutter-lg pointer-events-none">search</span>
+          <input type="search" placeholder="Search silk dresses, ceramics, jewelry..." class="w-full rounded-full bg-surface-2 border border-transparent pl-11 pr-gutter-lg py-gutter-sm text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary">
+        </label>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <a href="../cart/Cart.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Shopping bag" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-on-primary text-label-sm flex items-center justify-center tabular-nums">2</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-28 flex flex-col gap-section">
+      <!-- 1. Aura Gold Perk Banner (non-dismissible) -->
+      <section aria-label="Aura Gold Perk" class="rounded-lg bg-inverse text-on-inverse p-gutter-lg sm:p-gutter-xl flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-start gap-gutter-md min-w-0">
+          <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">redeem</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-inverse">Aura Gold Perk</h2>
+            <p data-design-text-token="body-sm" class="text-body-sm text-on-inverse/80 text-pretty">Complimentary express shipping on all orders in New York this weekend.</p>
+          </div>
+        </div>
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 rounded-full bg-primary-soft text-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-surface transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">View details</span>
+        </button>
+      </section>
+
+      <!-- 2. Daily Drops Carousel -->
+      <section aria-labelledby="daily-drops-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between gap-gutter-md">
+          <h1 id="daily-drops-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink">Daily Drops</h1>
+          <a href="../shop/Shop.html" data-design-text-token="label-lg" class="font-label text-label-lg text-primary hover:underline">See all</a>
+        </div>
+
+        <div class="flex gap-gutter-lg overflow-x-auto snap-x snap-mandatory pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0">
+          <!-- Slide 1 -->
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-56 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0" alt="Silk Charmeuse Slip Dress" class="w-full h-full object-cover" data-stitch-original-src="cbc551236731b9ae===../../images/silk_slip_dress.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-sm">New Drop</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Silk Charmeuse Slip Dress</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$340.00</span>
+            </div>
+          </a>
+
+          <!-- Slide 2 -->
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-56 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBAQy6b6PkgLN4B6pskX4tH2hPEsz3WTHgnWnnqC_9BmIPjhhNL4cqERgJzMvHdFNFOQIr8wEVfpQ3dDYDQ04Vc3pj6hIzzEPHvu8B_FMcKIqrirrKhxlGPhwylY-mGVyzQaYt2MGAx6aLtX4Hg-lUhJmfwbyCSwapcjriC7rAKQH0HqAV_54luVzwWSzx_NkZ2kA9CASLq2Zq3lBgUgkK5_Z-hTDWNTGPBCl10dirbDNoPmNtb" alt="Handblown Glass Carafe" class="w-full h-full object-cover" data-stitch-original-src="e6eb280dabcec08d===../../images/glass_carafe.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Limited</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Handblown Glass Carafe</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$125.00</span>
+            </div>
+          </a>
+
+          <!-- Slide 3 -->
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-56 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCnr7Unc5S8H_du-EEHAfKxzhhNe6MbvyXvcuXGIvqWoRu_PuJhOzjOCTCtFDqFxv5ANsXrZssn592VzyvvMqbcF2ZRTHhHw_749tFxZ70KQOdWScctK7dFnG81QsCnX4tjZtlq55Y09mwr8q9bCQQ05kTGXwEGkeIfR-dhu1hQgrtpBaXjDaobCGcOsYa1hV6zdeyedNjUGzqRmbuekmdCj9WKE7OqPUiHqnbSFCOd4N_rSwU" alt="Brushed Brass Table Lamp" class="w-full h-full object-cover" data-stitch-original-src="2eecaa42eae24158===../../images/brass_lamp.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Trending</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Brushed Brass Table Lamp</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$260.00</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Page Dots -->
+        <div class="flex items-center justify-center gap-gutter-sm" aria-hidden="true">
+          <span class="w-5 h-1.5 rounded-full bg-primary"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+        </div>
+      </section>
+
+      <!-- 3. Filter Chips -->
+      <section aria-label="Discover filters" class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0">
+        <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="shrink-0 rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md">
+          <span data-design-text-token="label-md">Curated</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Daily Drops</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">New York</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Gold Tier</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Sustainable</span>
+        </button>
+      </section>
+
+      <!-- 4. Trending Today List -->
+      <section aria-labelledby="trending-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 id="trending-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Trending Today</h2>
+              <span data-design-text-token="label-md" class="rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-md tabular-nums">24</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Standard delivery in 2-3 business days across New York</p>
+          </div>
+          <a href="../shop/Shop.html" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg shrink-0 hover:underline">
+            <span data-design-text-token="label-lg">See all</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <li>
+            <a href="../product-details/ProductDetails.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDirC6w6_A2Df_57aSzaiQw_TgPa8mrXinidgaNyEAzUFST7u3B31_x5Ui1ohZxVcDhqqem5HfFwK2d9N7r0tJHg6Hhspt7JApu4MR3bRfytJ91XMU4wzc0PCtUKevaRNS1VaIRMZrj42_JlxmOvIpEGkHysKlq9kEehfG8cIV_ogj3f4G4Q1PR50VMpTfj6WtdnQp1DJjKwfF--f6fRM5Fx5nKiKDP4GgtjCi-q9FP87adzoqbURSCkGyh6fNB" alt="Cashmere Oversized Turtleneck" class="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="e82d35651ffaff45===../../images/cashmere_turtleneck.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Cashmere Oversized Turtleneck</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Knitwear · Charcoal · 100% Cashmere · Dry clean only</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$285.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../product-details/ProductDetails.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrd_jTtveN4JhPxZ-dX9oiV50hj8q3D02VuL4dj3bLK0VRZqzSzA2RkTG2nhaVeqosgH43Zwd5-4ftJ5YCK_RvsydNRydI-66qsX8sQrh2OkVAA04Ocl6dTA4hNxbXmbUn3iubwT0OGCvEAO4DARbyhvfIkis0veCl7lV1KUm5FR8qPnu42Bv_DwWSVvM1HIErfKh9EjXqLudsn4-SGbRvfa1Z7_acbicUonmIPLxcqPpw2u8uHw" alt="Sculpted Ceramic Vase" class="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="13d4ad66241da84e===../../images/ceramic_vase.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Sculpted Ceramic Vase</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Home Decor · Matte White · Hand-thrown · 12 inch</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$140.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../product-details/ProductDetails.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBQGykoo80_LCdJlD0GCs5razkaT6TrxeSSRvt1Pyff-LDbc5RYRysLuQO6wqWJW5o9jAR3dov1oPrMC8Oa4WuoRW4v8IJQdpAJ67uVAdGO0xetjpG6JITldoSYY7fcUQoGWHYTj1XijKq9T0VTAwIJ-y66Qwdj7RxAPTMVI44eVKbaJjxr3CyMIVyf78b9DDRWtSGAm3WfjspdXE97pgotRnguxH0s9tfdNCDzLs5-HarIoaINTg" alt="Structured Leather Tote" class="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="ddb9ada79a761326===../../images/leather_tote.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Structured Leather Tote</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Accessories · Cognac · Full-grain leather · Brass hardware</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$420.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../product-details/ProductDetails.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBla8N-EluML7WGKFgWyg_oZXOpWxhumr5bLAliXBXmGA2vUKx8UeQwS9MKVc3pdrFh_3HAh2NzNPJ7BCc2E9E1OKP2Q61epCTYxZ4MKbJpyMM4tndLvNf0kSobAlxmHfKgut2r637nPP6cfDkkw3LjVyThN1tzPCzScDtXYx3ei7LZABB551uTTtCYhW3kyPl0HCK1Hd9dERNzVHoasCB93Tmp7reijEo0UFO-Aiaamd50vQo" alt="Minimalist Gold Hoop Earrings" class="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="43680aa61dea92f8===../../images/gold_hoops.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Minimalist Gold Hoop Earrings</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Jewelry · 18k Yellow Gold · Handcrafted · Lightweight</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$195.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../product-details/ProductDetails.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbdO_5v1iFVlNQI821XAY9EJ6FogLU4owOcYS8SEfbOEv1IU3bHWx7cEWRud1LjWn-oytz4oBT7oDy9aPx_e2XTuq6JjAN_5Md9xZqmZkW4mpzWTSf7K-uU5BI1NKx2nJtd_vIP2UlVnlpN6374X_QLzTcmPvWWPuZWC3yLVbgFv8vluUdCNRcFBHjJdhVZB_e4UFBblEOIn6WRCLoKPGsCEZUgEaz0sYbJzawJJn-rxm6xGQ" alt="Scented Soy Wax Candle" class="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="84935c29aa323e63===../../images/soy_candle.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Scented Soy Wax Candle</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Fragrance · Fig &amp; Amber · 60-hour burn time · Hand-poured</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$48.00</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 5. Curated Collections List -->
+      <section aria-labelledby="collections-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 id="collections-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Curated Collections</h2>
+              <span data-design-text-token="label-md" class="rounded-full bg-surface-2 text-ink px-gutter-sm py-0.5 font-label text-label-md tabular-nums">8</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Freshly harvested and arranged by local New York florists</p>
+          </div>
+          <a href="../shop/Shop.html" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg shrink-0 hover:underline">
+            <span data-design-text-token="label-lg">Explore</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <li>
+            <a href="../shop/Shop.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDW5URCYLhox8JwUU2aqMClzmHbe0954kLJOpZ0XXUcLpTdmCKgG4Alv_u8AlQk0A5jQOWkvz9AsGBWCWb3b7Q9tmoQvPFIWdEqaFGEx9F6idm5xLB6NBzJuSWE9_1oxEvPEloU5c0SH6CIeFh625OrgeiM8up_29NpBOCEbSpCHDfx7S_YetjuWly3q2Tp5bTGpzX_gGKV_Tzg-9Ba84g2xn-DrAuNXRu84vhiQ-KpWPhD7o4mXqj4vE5g" alt="Winter Minimalist Edit" class="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="627f72358c25f4da===../../images/collection_winter.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Winter Minimalist Edit</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Wardrobe · 12 items · Clean lines · Neutral palette</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$1,250.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../shop/Shop.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7lEJbWgzNrCxU78b3ZOaoefMsgMUwYx4z8SuBvgy1dVj6_vWkS7xi1kdbKUmUKEQBVYngusoLWC4LYVnaCiZhSYfZM0QV1v7TmgmXaPkt0FqX8FZVL_tJHEtEzWfR7aMTU1_J64RH_qeXhE1V8ixLjXNBXyUZRZsQqkktSCAxvx8G4PXNHl8zaGYVwo8pOP_IScAOKu_uiQswH9uv3x7GZgvB-4APGrIBa1bg67s3LywGGeCmhXO5IKA" alt="The Soho Loft Set" class="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="420419c3f6e66e7a===../../images/collection_soho.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">The Soho Loft Set</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Interior · 6 items · Modern aesthetics · Natural textures</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$890.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../shop/Shop.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0" alt="Evening Gala Capsule" class="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="cbc551236731b9ae===../../images/silk_slip_dress.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Evening Gala Capsule</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Occasion · 5 items · Silk &amp; velvet · Statement pieces</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$1,650.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../shop/Shop.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbdO_5v1iFVlNQI821XAY9EJ6FogLU4owOcYS8SEfbOEv1IU3bHWx7cEWRud1LjWn-oytz4oBT7oDy9aPx_e2XTuq6JjAN_5Md9xZqmZkW4mpzWTSf7K-uU5BI1NKx2nJtd_vIP2UlVnlpN6374X_QLzTcmPvWWPuZWC3yLVbgFv8vluUdCNRcFBHjJdhVZB_e4UFBblEOIn6WRCLoKPGsCEZUgEaz0sYbJzawJJn-rxm6xGQ" alt="Daily Rituals Collection" class="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="84935c29aa323e63===../../images/soy_candle.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Daily Rituals Collection</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Wellness · 4 items · Aromatherapy &amp; loungewear</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$320.00</span>
+            </a>
+          </li>
+          <li>
+            <a href="../shop/Shop.html" class="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBAQy6b6PkgLN4B6pskX4tH2hPEsz3WTHgnWnnqC_9BmIPjhhNL4cqERgJzMvHdFNFOQIr8wEVfpQ3dDYDQ04Vc3pj6hIzzEPHvu8B_FMcKIqrirrKhxlGPhwylY-mGVyzQaYt2MGAx6aLtX4Hg-lUhJmfwbyCSwapcjriC7rAKQH0HqAV_54luVzwWSzx_NkZ2kA9CASLq2Zq3lBgUgkK5_Z-hTDWNTGPBCl10dirbDNoPmNtb" alt="Artisan Tabletop Assortment" class="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0" data-stitch-original-src="e6eb280dabcec08d===../../images/glass_carafe.jpg">
+              <div class="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Artisan Tabletop Assortment</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Dining · 8 items · Stoneware &amp; linen</span>
+              </div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$540.00</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+      <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+        <li>
+          <a href="../discover/Discover.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary py-gutter-xs">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+          </a>
+        </li>
+        <li>
+          <a href="../shop/Shop.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Shop</span>
+          </a>
+        </li>
+        <li>
+          <a href="../cart/Cart.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile/Profile.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

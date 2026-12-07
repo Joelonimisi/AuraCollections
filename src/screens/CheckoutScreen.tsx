@@ -1,0 +1,545 @@
+import { useEffect, useState } from 'react';
+import { AuthCard } from '../components/AuthCard';
+import { FancyCartIcon } from '../components/FancyCartIcon';
+import { TopAppBar } from '../components/TopAppBar';
+import { useAura } from '../context/AuraContext';
+import { DELIVERY_OPTIONS } from '../data/catalog';
+import { formatOrderChargedAmount } from '../lib/auraService';
+import { Order } from '../types/aura';
+
+export function CheckoutScreen() {
+  const {
+    user,
+    profile,
+    resendVerificationEmail,
+    cart,
+    cartCount,
+    cartSubtotal,
+    cartDiscount,
+    appliedPromo,
+    applyPromoCode,
+    selectedDeliveryId,
+    setSelectedDeliveryId,
+    selectedDeliveryOption,
+    defaultAddress,
+    saveAddress,
+    completeOrder,
+    currency,
+    navigateTo,
+    formatPrice,
+    showToast,
+  } = useAura();
+
+  const [fullName, setFullName] = useState(defaultAddress?.fullName ?? profile?.displayName ?? '');
+  const [street, setStreet] = useState(defaultAddress?.street ?? '');
+  const [unit, setUnit] = useState(defaultAddress?.unit ?? '');
+  const [city, setCity] = useState(defaultAddress?.city ?? '');
+  const [stateCode, setStateCode] = useState(defaultAddress?.state ?? 'NY');
+  const [postalCode, setPostalCode] = useState(defaultAddress?.postalCode ?? '');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [showPromo, setShowPromo] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [promoMsg, setPromoMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (defaultAddress) {
+      setFullName((cur) => cur || defaultAddress.fullName);
+      setStreet((cur) => cur || defaultAddress.street);
+      setUnit((cur) => cur || defaultAddress.unit);
+      setCity((cur) => cur || defaultAddress.city);
+      setStateCode(defaultAddress.state || 'NY');
+      setPostalCode((cur) => cur || defaultAddress.postalCode);
+    } else if (profile?.displayName) {
+      setFullName((cur) => cur || profile.displayName);
+    }
+  }, [defaultAddress, profile?.displayName]);
+
+  const shippingCost = selectedDeliveryOption.price;
+  const estimatedTax = Math.round(cartSubtotal * 0.08 * 100) / 100;
+  const orderTotal = Math.max(0, cartSubtotal - cartDiscount + shippingCost + estimatedTax);
+
+  const handleSaveAddress = async () => {
+    if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
+      setFormError('Please fill in your name, street address, city, and postal code.');
+      return;
+    }
+    setFormError(null);
+    await saveAddress({
+      id: defaultAddress?.id,
+      fullName: fullName.trim(),
+      street: street.trim(),
+      unit: unit.trim(),
+      city: city.trim(),
+      state: stateCode,
+      postalCode: postalCode.trim(),
+    });
+  };
+
+  const handleCompleteOrder = async () => {
+    if (!user) {
+      setFormError('Please sign in above using Google or Email/Password before placing your order.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (cart.length === 0) {
+      navigateTo('shop');
+      return;
+    }
+    if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
+      setFormError('Please complete all required shipping address fields.');
+      return;
+    }
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const order = await completeOrder({
+        fullName: fullName.trim(),
+        street: street.trim(),
+        unit: unit.trim(),
+        city: city.trim(),
+        state: stateCode,
+        postalCode: postalCode.trim(),
+      });
+      if (order) {
+        setConfirmedOrder(order);
+        showToast(`Order ${order.id} confirmed`);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePromoSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await applyPromoCode(promoInput);
+    setPromoMsg(res.message);
+    if (res.ok) setPromoInput('');
+  };
+
+  if (confirmedOrder) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <TopAppBar mode="modal" title="Order Confirmed" />
+        <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
+          {/* Completed Progress */}
+          <section aria-label="Checkout progress" className="flex flex-col gap-gutter-sm">
+            <div className="grid grid-cols-3 gap-gutter-sm">
+              <div className="h-1.5 rounded-full bg-primary" />
+              <div className="h-1.5 rounded-full bg-primary" />
+              <div className="h-1.5 rounded-full bg-primary" />
+            </div>
+            <div className="grid grid-cols-3 text-center">
+              <span className="text-body-sm text-primary">Cart</span>
+              <span className="text-body-sm text-primary">Shipping</span>
+              <span className="font-label text-label-md text-primary">Confirmed</span>
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-line bg-surface p-gutter-xl flex flex-col gap-gutter-lg items-start">
+            <div className="w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                check_circle
+              </span>
+            </div>
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="rounded-full bg-primary-soft text-primary px-gutter-md py-0.5 font-label text-label-md self-start">
+                {confirmedOrder.id} · Confirmed
+              </span>
+              <h2 className="font-headline text-headline-lg text-ink mt-1">
+                Thank you, {confirmedOrder.customerName}
+              </h2>
+              <p className="text-body-md text-ink-2">
+                {confirmedOrder.eta} · {confirmedOrder.deliveryMethod}
+              </p>
+            </div>
+
+            <dl className="w-full divide-y divide-line rounded-lg border border-line bg-surface-2">
+              <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+                <dt className="text-body-md text-ink-2">Items</dt>
+                <dd className="font-label text-label-md text-ink text-right">
+                  {confirmedOrder.itemsSummary}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+                <dt className="text-body-md text-ink-2">Tracking</dt>
+                <dd className="font-label text-label-lg text-ink">
+                  {confirmedOrder.trackingNumber}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+                <dt className="text-body-md text-ink-2">Destination</dt>
+                <dd className="font-label text-label-md text-ink text-right">
+                  {confirmedOrder.addressSummary}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+                <dt className="text-body-md text-ink-2">
+                  Total Charged {confirmedOrder.currency ? `(${confirmedOrder.currency})` : ''}
+                </dt>
+                <dd className="font-title text-title-md text-primary tabular-nums">
+                  {formatOrderChargedAmount(confirmedOrder, currency)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="w-full flex flex-col sm:flex-row gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => navigateTo('profile')}
+                className="flex-1 rounded-full bg-primary text-on-primary px-gutter-xl py-gutter-md font-label text-label-md hover:opacity-90 cursor-pointer"
+              >
+                Track Order in Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('discover')}
+                className="flex-1 rounded-full bg-surface text-ink border border-line px-gutter-xl py-gutter-md font-label text-label-md hover:bg-surface-2 cursor-pointer"
+              >
+                Return to Discover
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <TopAppBar mode="modal" title="Checkout" />
+
+      <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-28 flex flex-col gap-section">
+        {/* 1. Step Indicator */}
+        <section aria-label="Checkout progress" className="flex flex-col gap-gutter-sm">
+          <div className="grid grid-cols-3 gap-gutter-sm">
+            <div className="h-1.5 rounded-full bg-primary" />
+            <div className="h-1.5 rounded-full bg-primary" />
+            <div className="h-1.5 rounded-full bg-surface-2" />
+          </div>
+          <div className="grid grid-cols-3 text-center">
+            <span className="text-body-sm text-primary">Cart</span>
+            <span className="font-label text-label-md text-primary">Shipping</span>
+            <span className="text-body-sm text-ink-2">Payment</span>
+          </div>
+        </section>
+
+        {!user ? (
+          <AuthCard
+            title="Sign in to complete checkout"
+            subtitle="Sign in with Google or email & password so your order confirmation, shipping addresses, loyalty points, and support tickets are securely saved."
+          />
+        ) : !user.emailVerified ? (
+          <div className="rounded-lg border border-primary/30 bg-primary-soft/50 p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span className="text-body-sm text-ink">
+              Verify your email ({user.email}) to ensure full delivery and account notifications.
+            </span>
+            <button
+              type="button"
+              onClick={resendVerificationEmail}
+              className="rounded-full bg-surface border border-line text-primary px-gutter-md py-1 font-label text-label-sm hover:border-primary cursor-pointer"
+            >
+              Resend Verification
+            </button>
+          </div>
+        ) : null}
+
+        {/* 2. Delivery Options Radio List */}
+        <section aria-labelledby="delivery-options-heading" className="flex flex-col gap-gutter-md">
+          <div className="flex items-end justify-between gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex items-center gap-gutter-sm">
+                <h2 id="delivery-options-heading" className="font-headline text-headline-md text-ink">
+                  Delivery Options
+                </h2>
+                <span className="rounded-full bg-surface-2 text-ink px-gutter-sm py-0.5 font-label text-label-md tabular-nums">
+                  {DELIVERY_OPTIONS.length}
+                </span>
+              </div>
+              <p className="text-body-sm text-ink-2">{selectedDeliveryOption.etaText}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const idx = DELIVERY_OPTIONS.findIndex((d) => d.id === selectedDeliveryId);
+                const next = DELIVERY_OPTIONS[(idx + 1) % DELIVERY_OPTIONS.length];
+                setSelectedDeliveryId(next.id);
+              }}
+              className="inline-flex items-center gap-gutter-xs text-primary font-label text-label-md hover:underline shrink-0 cursor-pointer"
+            >
+              <span>Change</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
+          </div>
+
+          <fieldset className="flex flex-col gap-gutter-md">
+            <legend className="sr-only">Choose a delivery option</legend>
+            {DELIVERY_OPTIONS.map((option) => {
+              const checked = selectedDeliveryId === option.id;
+              return (
+                <label
+                  key={option.id}
+                  className={`flex items-center justify-between gap-gutter-md rounded-lg p-gutter-lg cursor-pointer transition-colors duration-state-change ${
+                    checked
+                      ? 'border-2 border-primary bg-primary-soft/40'
+                      : 'border border-line bg-surface hover:border-primary'
+                  }`}
+                >
+                  <div className="flex items-center gap-gutter-md">
+                    <input
+                      type="radio"
+                      name="delivery"
+                      value={option.id}
+                      checked={checked}
+                      onChange={() => setSelectedDeliveryId(option.id)}
+                      className="w-4 h-4 text-primary border-line focus:ring-primary accent-[#6B4DF7]"
+                    />
+                    <span className="font-title text-title-md text-ink">{option.label}</span>
+                  </div>
+                  <span
+                    className={`font-label text-label-lg tabular-nums ${
+                      option.price === 0 ? 'text-primary' : 'text-ink'
+                    }`}
+                  >
+                    {option.price === 0 ? 'Free' : formatPrice(option.price)}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        </section>
+
+        {/* 3. Shipping Address Form */}
+        <section aria-labelledby="shipping-address-heading" className="flex flex-col gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-md">
+            <h2 id="shipping-address-heading" className="font-headline text-headline-md text-ink">
+              Shipping Address
+            </h2>
+            {user && (
+              <button
+                type="button"
+                onClick={handleSaveAddress}
+                className="font-label text-label-md text-primary hover:underline cursor-pointer"
+              >
+                Save Address
+              </button>
+            )}
+          </div>
+
+          {formError && (
+            <p className="rounded-md bg-danger/10 text-danger px-gutter-md py-gutter-sm text-body-sm">
+              {formError}
+            </p>
+          )}
+
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md rounded-lg border border-line bg-surface p-gutter-lg"
+          >
+            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span className="font-label text-label-md text-ink">Full Name</span>
+              <input
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Recipient full name"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span className="font-label text-label-md text-ink">Street Address</span>
+              <input
+                type="text"
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                placeholder="Street address"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span className="font-label text-label-md text-ink">
+                Apt, Suite, Unit <span className="text-ink-2 font-normal">(Optional)</span>
+              </span>
+              <input
+                type="text"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="Apartment or suite"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-ink">City</span>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="City"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-gutter-md">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-ink">State</span>
+                <select
+                  value={stateCode}
+                  onChange={(e) => setStateCode(e.target.value)}
+                  className="w-full rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+                >
+                  <option value="NY">NY</option>
+                  <option value="CA">CA</option>
+                  <option value="WA">WA</option>
+                  <option value="TX">TX</option>
+                  <option value="MA">MA</option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-ink">Postal Code</span>
+                <input
+                  type="text"
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  placeholder="Postal code"
+                  inputMode="numeric"
+                  className="w-full rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-md text-body-md text-ink tabular-nums focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+                />
+              </label>
+            </div>
+          </form>
+        </section>
+
+        {/* 4. Order Summary */}
+        <section
+          aria-labelledby="checkout-summary-heading"
+          className="rounded-lg border border-line bg-surface p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div className="flex items-center justify-between gap-gutter-md">
+            <h2 id="checkout-summary-heading" className="font-headline text-headline-md text-ink">
+              Order Summary
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowPromo((v) => !v)}
+              className="font-label text-label-md text-primary hover:underline cursor-pointer"
+            >
+              {appliedPromo ? `Promo: ${appliedPromo.code}` : 'Apply Promo Code'}
+            </button>
+          </div>
+
+          {showPromo && (
+            <form onSubmit={handlePromoSubmit} className="flex flex-col gap-gutter-xs">
+              <div className="flex items-center gap-gutter-sm">
+                <input
+                  type="text"
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  placeholder="Enter promo code"
+                  className="flex-1 rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface"
+                />
+                <button
+                  type="submit"
+                  className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md cursor-pointer"
+                >
+                  Apply
+                </button>
+              </div>
+              {promoMsg && <p className="text-body-sm text-ink-2">{promoMsg}</p>}
+            </form>
+          )}
+
+          <ul className="flex flex-col gap-gutter-sm border-b border-line pb-gutter-md">
+            {cart.map((item) => (
+              <li key={item.productId} className="flex items-center justify-between gap-gutter-md">
+                <span className="text-body-sm text-ink-2">
+                  {item.title} · Qty {item.quantity} · {item.variantSummary}
+                </span>
+                <span className="font-label text-label-md text-ink tabular-nums shrink-0">
+                  {formatPrice(item.price * item.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <dt className="text-body-md text-ink-2">Subtotal</dt>
+              <dd className="text-body-md text-ink tabular-nums">{formatPrice(cartSubtotal)}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-body-md text-ink-2">Shipping</dt>
+              <dd
+                className={`font-label text-label-md tabular-nums ${
+                  shippingCost === 0 ? 'text-primary' : 'text-ink'
+                }`}
+              >
+                {shippingCost === 0 ? 'Free' : formatPrice(shippingCost)}
+              </dd>
+            </div>
+            {cartDiscount > 0 && (
+              <div className="flex items-center justify-between">
+                <dt className="text-body-md text-ink-2">Savings</dt>
+                <dd className="font-label text-label-md text-primary tabular-nums">
+                  -{formatPrice(cartDiscount)}
+                </dd>
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <dt className="text-body-md text-ink-2">Estimated Tax</dt>
+              <dd className="text-body-md text-ink tabular-nums">{formatPrice(estimatedTax)}</dd>
+            </div>
+            <div className="flex items-center justify-between pt-gutter-sm border-t border-line">
+              <dt className="font-title text-title-md text-ink">Total</dt>
+              <dd className="font-title text-title-lg text-ink tabular-nums">
+                {formatPrice(orderTotal)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </main>
+
+      {/* 5. Sticky Action Bar */}
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+        <div className="max-w-3xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-body-sm text-ink-2 sm:hidden">Order Total</span>
+            <span className="font-title text-title-lg text-ink tabular-nums">
+              {formatPrice(orderTotal)}
+            </span>
+          </div>
+          <div className="flex items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={() => navigateTo('cart')}
+              className="inline-flex items-center justify-center rounded-full bg-surface text-ink border border-line px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:bg-surface-2 transition-colors duration-state-change cursor-pointer"
+            >
+              Edit Cart
+            </button>
+            <button
+              type="button"
+              disabled={submitting || cart.length === 0}
+              onClick={handleCompleteOrder}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-50 transition-colors duration-state-change cursor-pointer"
+            >
+              <FancyCartIcon size={18} />
+              <span>
+                {!user
+                  ? 'Sign in to Order'
+                  : submitting
+                    ? 'Placing Order...'
+                    : `Complete Order · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

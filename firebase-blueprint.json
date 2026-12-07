@@ -1,0 +1,356 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item available in Aura storefront.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": ["Ready-to-Wear", "Leather Goods", "Footwear", "Cashmere", "Jewelry", "Home Decor", "Fragrance"]
+        },
+        "price": { "type": "number" },
+        "stockCount": { "type": "integer" },
+        "ratingAvg": { "type": "number" },
+        "reviewsCount": { "type": "integer" },
+        "wishlistCount": { "type": "integer" },
+        "badge": { "type": "string", "maxLength": 32 },
+        "badgeVariant": { "type": "string", "enum": ["primary", "surface", "primary-soft"] },
+        "image": { "type": "string", "maxLength": 1024 },
+        "sizeOptions": { "type": "array" },
+        "colorOptions": { "type": "array" },
+        "defaultSize": { "type": "string", "maxLength": 32 },
+        "defaultColor": { "type": "string", "maxLength": 40 },
+        "shippingNote": { "type": "string", "maxLength": 120 },
+        "discoverTags": { "type": "array" },
+        "collectionIds": { "type": "array" },
+        "inDiscoverDrops": { "type": "boolean" },
+        "inTrendingToday": { "type": "boolean" },
+        "inShopGrid": { "type": "boolean" },
+        "inCompleteLook": { "type": "boolean" },
+        "specs": { "type": "object" },
+        "craftsmanshipSummary": { "type": "string", "maxLength": 1000 },
+        "craftsmanshipHighlights": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "category",
+        "price",
+        "stockCount",
+        "ratingAvg",
+        "reviewsCount",
+        "wishlistCount",
+        "image",
+        "sizeOptions",
+        "colorOptions",
+        "defaultSize",
+        "defaultColor",
+        "shippingNote",
+        "discoverTags",
+        "collectionIds",
+        "inDiscoverDrops",
+        "inTrendingToday",
+        "inShopGrid",
+        "inCompleteLook",
+        "specs",
+        "craftsmanshipSummary",
+        "craftsmanshipHighlights",
+        "updatedAt"
+      ]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Verified customer review on a product.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "userId", "authorName", "rating", "comment", "createdAt"]
+    },
+    "Collection": {
+      "title": "Collection",
+      "description": "Curated editorial product collection.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "piecesCount": { "type": "integer" },
+        "priceLabel": { "type": "string", "maxLength": 32 },
+        "badge": { "type": "string", "maxLength": 32 },
+        "badgeVariant": { "type": "string", "enum": ["primary", "surface"] },
+        "image": { "type": "string", "maxLength": 1024 },
+        "variant": { "type": "string", "enum": ["discover", "shop"] }
+      },
+      "required": ["title", "subtitle", "piecesCount", "image", "variant"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Promotional discount code validated at checkout.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 20, "pattern": "^[A-Z0-9]{3,20}$" },
+        "type": { "type": "string", "enum": ["percent", "fixed"] },
+        "value": { "type": "number" },
+        "active": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["code", "type", "value", "active", "description"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, preferences, and loyalty balances.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 1024 },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "NGN"] },
+        "pushNotifications": { "type": "boolean" },
+        "emailNotifications": { "type": "boolean" },
+        "biometricSignIn": { "type": "boolean" },
+        "signatureRequired": { "type": "boolean" },
+        "deliveryInstructions": { "type": "string", "maxLength": 240 },
+        "defaultAddressId": { "type": "string", "maxLength": 128 },
+        "points": { "type": "integer" },
+        "annualSpend": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "currency",
+        "pushNotifications",
+        "biometricSignIn",
+        "signatureRequired",
+        "deliveryInstructions",
+        "defaultAddressId",
+        "points",
+        "annualSpend",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Persisted push and order notification delivered to a user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "kind": { "type": "string", "enum": ["order", "promo", "support", "system"] },
+        "read": { "type": "boolean" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "kind", "read", "createdAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Item in a user's shopping bag.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "metaLine": { "type": "string", "maxLength": 180 },
+        "variantSummary": { "type": "string", "maxLength": 80 },
+        "size": { "type": "string", "maxLength": 32 },
+        "color": { "type": "string", "maxLength": 40 },
+        "price": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "image": { "type": "string", "maxLength": 1024 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "title", "metaLine", "variantSummary", "size", "color", "price", "quantity", "image", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved wishlist product for a user.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "price": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "title", "subtitle", "price", "createdAt"]
+    },
+    "ShippingAddress": {
+      "title": "ShippingAddress",
+      "description": "Private saved shipping destination for a user.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "street": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "unit": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "postalCode": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "street", "unit", "city", "state", "postalCode", "createdAt"]
+    },
+    "ActivityEvent": {
+      "title": "ActivityEvent",
+      "description": "User account activity timeline entry.",
+      "type": "object",
+      "properties": {
+        "actor": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dotColor": { "type": "string", "enum": ["primary", "secondary", "tertiary"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actor", "action", "dotColor", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with fulfillment tracking and currency snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "items": { "type": "array" },
+        "itemsSummary": { "type": "string", "maxLength": 180 },
+        "subtotal": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "NGN"] },
+        "exchangeRate": { "type": "number" },
+        "chargedTotal": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 20 },
+        "deliveryOptionId": { "type": "string", "enum": ["standard", "overnight", "green"] },
+        "deliveryMethod": { "type": "string", "maxLength": 80 },
+        "eta": { "type": "string", "maxLength": 80 },
+        "addressSummary": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["confirmed", "preparing", "shipped", "delivered", "cancelled"] },
+        "trackingNumber": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "customerEmail",
+        "customerName",
+        "items",
+        "itemsSummary",
+        "subtotal",
+        "shippingCost",
+        "discount",
+        "tax",
+        "total",
+        "deliveryOptionId",
+        "deliveryMethod",
+        "eta",
+        "addressSummary",
+        "status",
+        "trackingNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request tied to a user account and optional order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "category": {
+          "type": "string",
+          "enum": ["Order Issue", "Shipping & Delivery", "Returns & Exchanges", "Product Question", "Account & Billing"]
+        },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "userName", "category", "subject", "description", "status", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Message in a customer support ticket thread.",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderRole": { "type": "string", "enum": ["customer", "support"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront product catalog managed by admins."
+    },
+    "/products/{productId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Customer reviews for a catalog product."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/Collection" },
+      "description": "Curated editorial collections."
+    },
+    "/promoCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Promotional discount codes."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, settings, and loyalty metrics."
+    },
+    "/users/{userId}/cartItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "User's persistent shopping cart items."
+    },
+    "/users/{userId}/wishlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "User's saved wishlist entries."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/ShippingAddress" },
+      "description": "User's private shipping addresses."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "User's account activity history."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User's persisted push and order notifications."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders accessible to the owning user and store admins."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support tickets accessible to the owning user and store support admins."
+    },
+    "/supportTickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Support conversation replies gated by parent ticket ownership or admin role."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Aura — Curated Lifestyle & Apparel",
+  "description": "Curated luxury fashion, home objects, and everyday rituals from Aura.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

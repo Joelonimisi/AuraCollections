@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details — Aura</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ce2ca3f34af97b81===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6B4DF7',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#F0F1FF',
+        'on-primary-soft': '#181A1C',
+        'secondary': '#E07D47',
+        'on-secondary': '#181A1C',
+        'tertiary': '#4EAC6D',
+        'on-tertiary': '#181A1C',
+        'background': '#FFFFFF',
+        'on-background': '#181A1C',
+        'surface': '#FFFFFF',
+        'on-surface': '#181A1C',
+        'surface-2': '#F3F5F7',
+        'on-surface-2': '#181A1C',
+        'ink': '#181A1C',
+        'ink-2': '#66686D',
+        'line': '#E2E4E7',
+        'inverse': '#1C1E20',
+        'on-inverse': '#FFFFFF',
+        'success': '#159A49',
+        'on-success': '#1F1F1F',
+        'warning': '#C97D00',
+        'on-warning': '#181A1C',
+        'danger': '#D32F34',
+        'on-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-line">
+      <div class="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-md">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search Product Details</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-ink-2 absolute left-gutter-lg pointer-events-none">search</span>
+          <input type="search" placeholder="Search Product Details" class="w-full rounded-full bg-surface-2 border border-transparent pl-11 pr-gutter-lg py-gutter-sm text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary">
+        </label>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <a href="../cart/Cart.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Shopping bag" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-on-primary text-label-sm flex items-center justify-center tabular-nums">2</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-44 flex flex-col gap-section">
+      <!-- 1. Detail Header -->
+      <section aria-labelledby="product-title" class="flex flex-col gap-gutter-lg">
+        <div class="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden bg-surface-2 border border-line">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0" alt="Silk Charmeuse Slip Dress" class="w-full h-full object-cover" data-stitch-original-src="cbc551236731b9ae===../../images/silk_slip_dress.jpg">
+          <div class="absolute top-gutter-md right-gutter-md flex items-center gap-gutter-sm">
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Save to wishlist" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink border border-line hover:text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">favorite</span>
+            </button>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Share product" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink border border-line hover:text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="self-start rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md">Aura Gold Exclusive</span>
+          <h1 id="product-title" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-ink text-balance">Silk Charmeuse Slip Dress</h1>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md rounded-lg bg-surface-2 p-gutter-lg">
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">4.9</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Rating</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs border-x border-line">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">128</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Reviews</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">12</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Wishlist</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Complete the Look Carousel -->
+      <section aria-labelledby="complete-look-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between gap-gutter-md">
+          <h2 id="complete-look-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Complete the Look</h2>
+          <a href="../shop/Shop.html" data-design-text-token="label-lg" class="font-label text-label-lg text-primary hover:underline">View all</a>
+        </div>
+
+        <div class="flex gap-gutter-md overflow-x-auto snap-x snap-mandatory pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0">
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-40 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDirC6w6_A2Df_57aSzaiQw_TgPa8mrXinidgaNyEAzUFST7u3B31_x5Ui1ohZxVcDhqqem5HfFwK2d9N7r0tJHg6Hhspt7JApu4MR3bRfytJ91XMU4wzc0PCtUKevaRNS1VaIRMZrj42_JlxmOvIpEGkHysKlq9kEehfG8cIV_ogj3f4G4Q1PR50VMpTfj6WtdnQp1DJjKwfF--f6fRM5Fx5nKiKDP4GgtjCi-q9FP87adzoqbURSCkGyh6fNB" alt="Cashmere Ribbed Cardigan" class="w-full h-full object-cover" data-stitch-original-src="e82d35651ffaff45===../../images/cashmere_turtleneck.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm">New</span>
+            </div>
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Cashmere Ribbed Cardigan</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$340</span>
+            </div>
+          </a>
+
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-40 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCr1tqcs0ebVM0yZ_ADB151sSHvewNAeYsMuu3twyFxNeTAUkYR7F5UjjzIs_Xp87GI-nvaJ8FC0aZb4VYrgFmq1RcU--_uDlcIQhWUugGuAG1IekWT7LSa-Vm7gYg6izxRgX-K8Oc6DccBdDJGbbGSxqs5iC3aMhGKI73tvg_idvN2WI2kuXYhv66_7sAxYyErbrEDmUbvMuiX_uWJSq6eL4rtZWF3T1J_TLggeEYZNQk0rfDRcKFgjw" alt="Leather Strappy Sandal" class="w-full h-full object-cover" data-stitch-original-src="848398dd7bd451c1===../../images/leather_loafers.jpg">
+            </div>
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Leather Strappy Sandal</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$220</span>
+            </div>
+          </a>
+
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-40 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBla8N-EluML7WGKFgWyg_oZXOpWxhumr5bLAliXBXmGA2vUKx8UeQwS9MKVc3pdrFh_3HAh2NzNPJ7BCc2E9E1OKP2Q61epCTYxZ4MKbJpyMM4tndLvNf0kSobAlxmHfKgut2r637nPP6cfDkkw3LjVyThN1tzPCzScDtXYx3ei7LZABB551uTTtCYhW3kyPl0HCK1Hd9dERNzVHoasCB93Tmp7reijEo0UFO-Aiaamd50vQo" alt="Pearl Drop Earrings" class="w-full h-full object-cover" data-stitch-original-src="43680aa61dea92f8===../../images/gold_hoops.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Bestseller</span>
+            </div>
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Pearl Drop Earrings</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$145</span>
+            </div>
+          </a>
+
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-40 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQRYUMvK1RlcxNq2iYFrwqtldmKcY4Sp6Iv7pD72hFBWdHC7crSAMzrC1ye1zKhpgly5whZEMlj5QZ62AkkzV5f5iFD7ci0XEwX8njAqLbsu8TW7o_MI-6pwh5IyaQNJ5ud-AFci2dp-7y3fWaMWjlENqTV8vM8z_CHw8h8kI6bKGPsBEoXqJbTIzpFB0Ce00RafEDc_h31nMn3PwuBJAhnEReikTPgReFiTXNMH2khRdsBRjcPw" alt="Structured Leather Clutch" class="w-full h-full object-cover" data-stitch-original-src="3715d8009f9534c0===../../images/oatmeal_tote.jpg">
+            </div>
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Structured Leather Clutch</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$290</span>
+            </div>
+          </a>
+
+          <a href="../product-details/ProductDetails.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-40 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCzFqFeVzeFzrwwmjdmdQKDkjHh4Z75EDdHOV-Qj-7hAhS5S3H0qG_giJ6mtB5x4gjJI_JNa5isFvzdceRP2LnwQup2ZovAEqWJ9gRz3gq3Xo3Q6qhbGbllWNBQIjIh1j037eiJCuhOXZhwpLzLZNti8JBHLqsdC_DmehZ8YvE92Vk5GNSXZZhaFtgYPluWhtLf7R4jySzkWKznQqDy3abx_p3mrursA4jtVbm1tFPCpuiREuq_T8OLzg" alt="Silk Twill Scarf" class="w-full h-full object-cover" data-stitch-original-src="b8aa10d12ff68f42===../../images/cashmere_scarf.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-sm">Aura Gold</span>
+            </div>
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Silk Twill Scarf</h3>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums shrink-0">$95</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-center gap-gutter-sm" aria-hidden="true">
+          <span class="w-5 h-1.5 rounded-full bg-primary"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+        </div>
+      </section>
+
+      <!-- 3. Product Specifications Property List -->
+      <section aria-labelledby="specs-heading" class="flex flex-col gap-gutter-md">
+        <h2 id="specs-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Product Specifications</h2>
+        <ul data-component-id="list-single" data-component-type="list" data-component-variant="single-line" class="divide-y divide-line rounded-lg border border-line bg-surface">
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <span data-design-text-token="body-md" class="text-body-md text-ink-2">Material</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">100% Mulberry Silk</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <span data-design-text-token="body-md" class="text-body-md text-ink-2">Colorway</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Midnight Navy</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <span data-design-text-token="body-md" class="text-body-md text-ink-2">Fit</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Bias-cut midi silhouette</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <span data-design-text-token="body-md" class="text-body-md text-ink-2">Care</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Dry clean only</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <span data-design-text-token="body-md" class="text-body-md text-ink-2">Origin</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Made in Como, Italy</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 4. Design & Craftsmanship Prose Block -->
+      <section aria-labelledby="craft-heading" class="flex flex-col gap-gutter-md max-w-prose">
+        <h2 id="craft-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Design &amp; Craftsmanship</h2>
+        <p data-design-text-token="body-lg" class="text-body-lg text-ink-2 text-pretty">
+          Cut on the bias from lustrous mulberry silk charmeuse, this slip dress drapes effortlessly over the frame. Finished with delicate French seams and adjustable slender straps for a personalized fit.
+        </p>
+        <ul class="flex flex-col gap-gutter-sm pl-gutter-lg list-disc text-body-md text-ink">
+          <li data-design-text-token="body-md">V-neckline with subtle cowl drape</li>
+          <li data-design-text-token="body-md">Unlined for a fluid, weightless feel</li>
+          <li data-design-text-token="body-md">Midi length with side hem slit</li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- 5. Sticky Action Bar -->
+    <div class="fixed bottom-16 inset-x-0 z-20 bg-surface border-t border-line">
+      <div class="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+        <div class="flex items-center justify-between sm:block">
+          <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 sm:hidden">Price</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">$285.00 USD</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center rounded-full bg-primary-soft text-primary px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:bg-surface-2 transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Save to Wishlist</span>
+          </button>
+          <a href="../cart/Cart.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-md" class="tabular-nums">Add to Bag · $285</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+      <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+        <li>
+          <a href="../discover/Discover.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+          </a>
+        </li>
+        <li>
+          <a href="../shop/Shop.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary py-gutter-xs">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Shop</span>
+          </a>
+        </li>
+        <li>
+          <a href="../cart/Cart.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile/Profile.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

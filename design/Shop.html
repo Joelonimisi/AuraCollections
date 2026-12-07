@@ -1,0 +1,477 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop — Aura</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ce2ca3f34af97b81===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6B4DF7',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#F0F1FF',
+        'on-primary-soft': '#181A1C',
+        'secondary': '#E07D47',
+        'on-secondary': '#181A1C',
+        'tertiary': '#4EAC6D',
+        'on-tertiary': '#181A1C',
+        'background': '#FFFFFF',
+        'on-background': '#181A1C',
+        'surface': '#FFFFFF',
+        'on-surface': '#181A1C',
+        'surface-2': '#F3F5F7',
+        'on-surface-2': '#181A1C',
+        'ink': '#181A1C',
+        'ink-2': '#66686D',
+        'line': '#E2E4E7',
+        'inverse': '#1C1E20',
+        'on-inverse': '#FFFFFF',
+        'success': '#159A49',
+        'on-success': '#1F1F1F',
+        'warning': '#C97D00',
+        'on-warning': '#181A1C',
+        'danger': '#D32F34',
+        'on-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-line">
+      <div class="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-md">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search Aura collection</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-ink-2 absolute left-gutter-lg pointer-events-none">search</span>
+          <input type="search" placeholder="Search Aura collection" class="w-full rounded-full bg-surface-2 border border-transparent pl-11 pr-gutter-lg py-gutter-sm text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary">
+        </label>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <a href="../cart/Cart.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Shopping bag" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-on-primary text-label-sm flex items-center justify-center tabular-nums">2</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-28 flex flex-col gap-section">
+      <!-- 1. Curated Collections Carousel -->
+      <section aria-labelledby="shop-collections-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between gap-gutter-md">
+          <h1 id="shop-collections-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink">Curated Collections</h1>
+          <a href="#catalog-grid" data-design-text-token="label-lg" class="font-label text-label-lg text-primary hover:underline">View All</a>
+        </div>
+
+        <div class="flex gap-gutter-lg overflow-x-auto snap-x snap-mandatory pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0">
+          <a href="#catalog-grid" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[300px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-44 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB8N2nAPWrkNIRSDzOna1qOPVVu70C10LZGylKEmZLMz46KkP84_9ev9GBwfwaLOvr6R7dxDsIe4GS2hQznNanLSEdX7Ifib-CMiofOFjB19-v5yIBLzTJksOd_wouSQEYnIVj-qmV1UK3lYrbgi3emIale5XbO6XU73eiwJpv2jgqksLlYBXQvdInrtietwJqWeB4hW8RCnSf8v1Vk0p1IHG4ZMNuzS3QWsLFVi41Fwxjb" alt="Winter Outerwear" class="w-full h-full object-cover" data-stitch-original-src="1ba10ec7558d4f04===../../images/wool_coat.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-sm">New Drop</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Winter Outerwear</h3>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">12 pieces</span>
+            </div>
+          </a>
+
+          <a href="#catalog-grid" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[300px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-44 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCaJ8-G994mFQ6r29z8EKVQIuJCF8aTeKUL8bF83F1pavQCTJx3LSo9Fy41fl0zeg5ZdVw-XMC7yVKIja4dElVy0tTaASEk2p8ZEv94nUhqTFaiqZ1PPg3DHylPJjhqu8wa4soqc8KnmK-C8pjSNDYQmN51MzrnlzgnfWMEDTyYjV8LZ7ff0E2FZtyX7GNZmQrzxNEMwi62coZnGAEMX-iiT6z67nd7EggX_en9vwY2STnfyzQ" alt="Silk &amp; Satin" class="w-full h-full object-cover" data-stitch-original-src="b1b86ed4a341d808===../../images/silk_blouse.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Exclusive</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Silk &amp; Satin</h3>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">8 pieces</span>
+            </div>
+          </a>
+
+          <a href="#catalog-grid" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[300px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-44 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBQGykoo80_LCdJlD0GCs5razkaT6TrxeSSRvt1Pyff-LDbc5RYRysLuQO6wqWJW5o9jAR3dov1oPrMC8Oa4WuoRW4v8IJQdpAJ67uVAdGO0xetjpG6JITldoSYY7fcUQoGWHYTj1XijKq9T0VTAwIJ-y66Qwdj7RxAPTMVI44eVKbaJjxr3CyMIVyf78b9DDRWtSGAm3WfjspdXE97pgotRnguxH0s9tfdNCDzLs5-HarIoaINTg" alt="Italian Leather" class="w-full h-full object-cover" data-stitch-original-src="ddb9ada79a761326===../../images/leather_tote.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Handmade</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Italian Leather</h3>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">15 pieces</span>
+            </div>
+          </a>
+
+          <a href="#catalog-grid" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[300px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-44 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDirC6w6_A2Df_57aSzaiQw_TgPa8mrXinidgaNyEAzUFST7u3B31_x5Ui1ohZxVcDhqqem5HfFwK2d9N7r0tJHg6Hhspt7JApu4MR3bRfytJ91XMU4wzc0PCtUKevaRNS1VaIRMZrj42_JlxmOvIpEGkHysKlq9kEehfG8cIV_ogj3f4G4Q1PR50VMpTfj6WtdnQp1DJjKwfF--f6fRM5Fx5nKiKDP4GgtjCi-q9FP87adzoqbURSCkGyh6fNB" alt="Cashmere Edit" class="w-full h-full object-cover" data-stitch-original-src="e82d35651ffaff45===../../images/cashmere_turtleneck.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Restocked</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Cashmere Edit</h3>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">10 pieces</span>
+            </div>
+          </a>
+
+          <a href="#catalog-grid" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="snap-start shrink-0 w-[82%] sm:w-[300px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change">
+            <div class="relative w-full h-44 bg-surface-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0" alt="Evening Gowns" class="w-full h-full object-cover" data-stitch-original-src="cbc551236731b9ae===../../images/silk_slip_dress.jpg">
+              <span data-design-text-token="label-sm" class="absolute top-gutter-md left-gutter-md rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-sm">Limited</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Evening Gowns</h3>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">6 pieces</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-center gap-gutter-sm" aria-hidden="true">
+          <span class="w-5 h-1.5 rounded-full bg-primary"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+        </div>
+      </section>
+
+      <!-- 2. Scrolling Filter Chips -->
+      <section aria-label="Category filters" class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0">
+        <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="shrink-0 rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md">
+          <span data-design-text-token="label-md">All Items</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Ready-to-Wear</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Leather Goods</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Footwear</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Cashmere</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="shrink-0 rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-md">Jewelry</span>
+        </button>
+      </section>
+
+      <!-- 3. List Toolbar -->
+      <section aria-label="Collection controls" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-sm hover:bg-surface-2 transition-colors duration-state-change">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Category · Size · Color</span>
+              <span class="material-symbols-outlined text-[18px] text-ink-2" aria-hidden="true">expand_more</span>
+            </button>
+            <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface text-ink border border-line px-gutter-md py-gutter-sm hover:bg-surface-2 transition-colors duration-state-change">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Curated</span>
+              <span class="material-symbols-outlined text-[18px] text-ink-2" aria-hidden="true">expand_more</span>
+            </button>
+            <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center rounded-full bg-surface-2 text-ink border border-line px-gutter-md py-gutter-sm hover:bg-primary-soft hover:text-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Compare</span>
+            </button>
+          </div>
+          <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">48 pieces</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <label class="relative flex items-center flex-1">
+            <span class="sr-only">Filter collection</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-ink-2 absolute left-gutter-md pointer-events-none">tune</span>
+            <input type="search" placeholder="Filter collection" class="w-full rounded-full bg-surface-2 border border-transparent pl-10 pr-gutter-lg py-gutter-sm text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary">
+          </label>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="shrink-0 rounded-full bg-primary-soft text-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-md">Save Filter</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Product Card Grid (8 cards) -->
+      <section id="catalog-grid" aria-label="Product catalog" class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md sm:gap-gutter-lg items-stretch">
+        <!-- Card 1 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCaJ8-G994mFQ6r29z8EKVQIuJCF8aTeKUL8bF83F1pavQCTJx3LSo9Fy41fl0zeg5ZdVw-XMC7yVKIja4dElVy0tTaASEk2p8ZEv94nUhqTFaiqZ1PPg3DHylPJjhqu8wa4soqc8KnmK-C8pjSNDYQmN51MzrnlzgnfWMEDTyYjV8LZ7ff0E2FZtyX7GNZmQrzxNEMwi62coZnGAEMX-iiT6z67nd7EggX_en9vwY2STnfyzQ" alt="Solstice Silk Blouse" class="w-full h-full object-cover" data-stitch-original-src="b1b86ed4a341d808===../../images/silk_blouse.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm">New</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Solstice Silk Blouse</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Ivory charmeuse silk · Size S · M · L</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$285.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.9 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB8N2nAPWrkNIRSDzOna1qOPVVu70C10LZGylKEmZLMz46KkP84_9ev9GBwfwaLOvr6R7dxDsIe4GS2hQznNanLSEdX7Ifib-CMiofOFjB19-v5yIBLzTJksOd_wouSQEYnIVj-qmV1UK3lYrbgi3emIale5XbO6XU73eiwJpv2jgqksLlYBXQvdInrtietwJqWeB4hW8RCnSf8v1Vk0p1IHG4ZMNuzS3QWsLFVi41Fwxjb" alt="Verona Wool Coat" class="w-full h-full object-cover" data-stitch-original-src="1ba10ec7558d4f04===../../images/wool_coat.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Bestseller</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Verona Wool Coat</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Camel double-faced wool · Size 36 · 38 · 40</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$640.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.8 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQRYUMvK1RlcxNq2iYFrwqtldmKcY4Sp6Iv7pD72hFBWdHC7crSAMzrC1ye1zKhpgly5whZEMlj5QZ62AkkzV5f5iFD7ci0XEwX8njAqLbsu8TW7o_MI-6pwh5IyaQNJ5ud-AFci2dp-7y3fWaMWjlENqTV8vM8z_CHw8h8kI6bKGPsBEoXqJbTIzpFB0Ce00RafEDc_h31nMn3PwuBJAhnEReikTPgReFiTXNMH2khRdsBRjcPw" alt="Aura Signature Tote" class="w-full h-full object-cover" data-stitch-original-src="3715d8009f9534c0===../../images/oatmeal_tote.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Limited</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Aura Signature Tote</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Structured calfskin leather · Oatmeal finish</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$450.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">5.0 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCzFqFeVzeFzrwwmjdmdQKDkjHh4Z75EDdHOV-Qj-7hAhS5S3H0qG_giJ6mtB5x4gjJI_JNa5isFvzdceRP2LnwQup2ZovAEqWJ9gRz3gq3Xo3Q6qhbGbllWNBQIjIh1j037eiJCuhOXZhwpLzLZNti8JBHLqsdC_DmehZ8YvE92Vk5GNSXZZhaFtgYPluWhtLf7R4jySzkWKznQqDy3abx_p3mrursA4jtVbm1tFPCpuiREuq_T8OLzg" alt="Kasbah Cashmere Scarf" class="w-full h-full object-cover" data-stitch-original-src="b8aa10d12ff68f42===../../images/cashmere_scarf.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Essential</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Kasbah Cashmere Scarf</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Ribbed oatmeal knit · One size</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$195.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.7 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBW8mDdHqPygPDZodbciD-Wq9Q7EhW9bYbOJy5juf3QgzDH_Xtx7MVStfhyo-ImWS-gXaHCM1jompEyVxJwv1nl9mk1Tzg41jiPAStgp8UrbUQ4RVfTctbrGA4VKY8quABek_oPBDfHslyDp-cNa7PmmICcve2i90niIy-kNNFrXH4ujcAzoclWqkCB6NsuMnYYRgfZrSQNB3CLOONKhr4dg2hIJL1RNzTghGCrPmBW3d9jyRGkSyM3_A" alt="Porto Linen Trousers" class="w-full h-full object-cover" data-stitch-original-src="ad10667f64c6dde0===../../images/linen_trousers.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Trending</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Porto Linen Trousers</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Relaxed pleated fit · Size 2 · 4 · 6</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$220.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.6 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCr1tqcs0ebVM0yZ_ADB151sSHvewNAeYsMuu3twyFxNeTAUkYR7F5UjjzIs_Xp87GI-nvaJ8FC0aZb4VYrgFmq1RcU--_uDlcIQhWUugGuAG1IekWT7LSa-Vm7gYg6izxRgX-K8Oc6DccBdDJGbbGSxqs5iC3aMhGKI73tvg_idvN2WI2kuXYhv66_7sAxYyErbrEDmUbvMuiX_uWJSq6eL4rtZWF3T1J_TLggeEYZNQk0rfDRcKFgjw" alt="Mara Leather Loafers" class="w-full h-full object-cover" data-stitch-original-src="848398dd7bd451c1===../../images/leather_loafers.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm">New</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Mara Leather Loafers</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Handcrafted Italian calf · Size 37 · 38 · 39</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$340.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.9 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 7 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrd_jTtveN4JhPxZ-dX9oiV50hj8q3D02VuL4dj3bLK0VRZqzSzA2RkTG2nhaVeqosgH43Zwd5-4ftJ5YCK_RvsydNRydI-66qsX8sQrh2OkVAA04Ocl6dTA4hNxbXmbUn3iubwT0OGCvEAO4DARbyhvfIkis0veCl7lV1KUm5FR8qPnu42Bv_DwWSVvM1HIErfKh9EjXqLudsn4-SGbRvfa1Z7_acbicUonmIPLxcqPpw2u8uHw" alt="Sculpted Ceramic Vase" class="w-full h-full object-cover" data-stitch-original-src="13d4ad66241da84e===../../images/ceramic_vase.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Artisan</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Sculpted Ceramic Vase</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">Matte white stoneware · 12 inch</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$140.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.8 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+
+        <!-- Card 8 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface border border-line overflow-hidden flex flex-col justify-between h-full">
+          <a href="../product-details/ProductDetails.html" class="relative block w-full h-48 bg-surface-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBla8N-EluML7WGKFgWyg_oZXOpWxhumr5bLAliXBXmGA2vUKx8UeQwS9MKVc3pdrFh_3HAh2NzNPJ7BCc2E9E1OKP2Q61epCTYxZ4MKbJpyMM4tndLvNf0kSobAlxmHfKgut2r637nPP6cfDkkw3LjVyThN1tzPCzScDtXYx3ei7LZABB551uTTtCYhW3kyPl0HCK1Hd9dERNzVHoasCB93Tmp7reijEo0UFO-Aiaamd50vQo" alt="Minimalist Gold Hoops" class="w-full h-full object-cover" data-stitch-original-src="43680aa61dea92f8===../../images/gold_hoops.jpg">
+            <span data-design-text-token="label-sm" class="absolute top-gutter-sm left-gutter-sm rounded-full bg-surface text-ink border border-line px-gutter-sm py-0.5 font-label text-label-sm">Classic</span>
+          </a>
+          <div class="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-ink">Minimalist Gold Hoops</h3>
+              <p data-design-text-token="body-sm" class="text-body-sm text-ink-2">18k yellow gold · Lightweight</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$195.00</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2 tabular-nums">4.9 ★</span>
+              </div>
+              <button type="button" class="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Quick Add</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+      <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+        <li>
+          <a href="../discover/Discover.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+          </a>
+        </li>
+        <li>
+          <a href="../shop/Shop.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary py-gutter-xs">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Shop</span>
+          </a>
+        </li>
+        <li>
+          <a href="../cart/Cart.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile/Profile.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

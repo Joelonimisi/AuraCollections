@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Aura</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ce2ca3f34af97b81===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6B4DF7',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#F0F1FF',
+        'on-primary-soft': '#181A1C',
+        'secondary': '#E07D47',
+        'on-secondary': '#181A1C',
+        'tertiary': '#4EAC6D',
+        'on-tertiary': '#181A1C',
+        'background': '#FFFFFF',
+        'on-background': '#181A1C',
+        'surface': '#FFFFFF',
+        'on-surface': '#181A1C',
+        'surface-2': '#F3F5F7',
+        'on-surface-2': '#181A1C',
+        'ink': '#181A1C',
+        'ink-2': '#66686D',
+        'line': '#E2E4E7',
+        'inverse': '#1C1E20',
+        'on-inverse': '#FFFFFF',
+        'success': '#159A49',
+        'on-success': '#1F1F1F',
+        'warning': '#C97D00',
+        'on-warning': '#181A1C',
+        'danger': '#D32F34',
+        'on-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-background">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-line">
+      <div class="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-md">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search Settings</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-ink-2 absolute left-gutter-lg pointer-events-none">search</span>
+          <input type="search" placeholder="Search Settings" class="w-full rounded-full bg-surface-2 border border-transparent pl-11 pr-gutter-lg py-gutter-sm text-body-md text-ink placeholder:text-ink-2 focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary">
+        </label>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <a href="../cart/Cart.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Shopping bag" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-on-primary text-label-sm flex items-center justify-center tabular-nums">2</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-28 flex flex-col gap-section">
+      <!-- 1. Detail Header (no image, no action) -->
+      <section aria-labelledby="settings-account-name" class="rounded-lg border border-line bg-surface p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="settings-account-name" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink">Elena Vance</h1>
+          <span data-design-text-token="label-md" class="self-start rounded-full bg-primary-soft text-primary px-gutter-md py-0.5 font-label text-label-md">Aura Gold Member</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md rounded-lg bg-surface-2 p-gutter-lg">
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-primary tabular-nums">1,250</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Points</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs border-x border-line">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">3</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Orders</span>
+          </div>
+          <div class="flex flex-col items-center gap-gutter-xs">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-ink tabular-nums">12</span>
+            <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Wishlist</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Settings Group: Preferences -->
+      <section aria-labelledby="preferences-group-heading" class="flex flex-col gap-gutter-md">
+        <h2 id="preferences-group-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Preferences</h2>
+        <ul data-component-id="list-trailing-action" data-component-type="list" data-component-variant="with-trailing-action" class="divide-y divide-line rounded-lg border border-line bg-surface">
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Push Notifications</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Receive flash sale alerts and order updates</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Toggle Push Notifications" class="inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 shrink-0 transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-on-primary translate-x-5 transition-transform duration-state-change"></span>
+            </button>
+          </li>
+
+          <li>
+            <button type="button" class="w-full text-left flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-2 transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Currency</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Default pricing and checkout currency</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-ink-2">USD ($)</span>
+                <span class="material-symbols-outlined text-[20px] text-ink-2" aria-hidden="true">chevron_right</span>
+              </div>
+            </button>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Biometric Sign-In</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Use Face ID to secure your Aura account</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Toggle Biometric Sign-In" class="inline-flex items-center w-11 h-6 rounded-full bg-primary p-0.5 shrink-0 transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-on-primary translate-x-5 transition-transform duration-state-change"></span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 3. Settings Group: Delivery -->
+      <section aria-labelledby="delivery-group-heading" class="flex flex-col gap-gutter-md">
+        <h2 id="delivery-group-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Delivery</h2>
+        <ul data-component-id="list-delivery-settings" data-component-type="list" data-component-variant="with-trailing-action" class="divide-y divide-line rounded-lg border border-line bg-surface">
+          <li>
+            <button type="button" class="w-full text-left flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-2 transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Default Address</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Primary destination for express courier orders</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-ink-2">742 Evergreen Terrace</span>
+                <span class="material-symbols-outlined text-[20px] text-ink-2" aria-hidden="true">chevron_right</span>
+              </div>
+            </button>
+          </li>
+
+          <li>
+            <button type="button" class="w-full text-left flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-2 transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Delivery Instructions</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Gate codes and concierge notes for couriers</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-ink-2">Leave at front porch doorbell</span>
+                <span class="material-symbols-outlined text-[20px] text-ink-2" aria-hidden="true">chevron_right</span>
+              </div>
+            </button>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Signature Required</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-ink-2">Require a signature on packages over $200</span>
+            </div>
+            <button type="button" role="switch" aria-checked="false" aria-label="Toggle Signature Required" class="inline-flex items-center w-11 h-6 rounded-full bg-surface-2 border border-line p-0.5 shrink-0 transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-ink-2 translate-x-0 transition-transform duration-state-change"></span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
+      <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+        <li>
+          <a href="../discover/Discover.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">explore</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+          </a>
+        </li>
+        <li>
+          <a href="../shop/Shop.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Shop</span>
+          </a>
+        </li>
+        <li>
+          <a href="../cart/Cart.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile/Profile.html" class="flex flex-col items-center justify-center gap-0.5 text-ink-2 hover:text-ink py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+        <li>
+          <a href="../settings/Settings.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-primary py-gutter-xs">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

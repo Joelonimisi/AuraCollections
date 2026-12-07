@@ -1,0 +1,577 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AuraImage } from '../components/AuraImage';
+import { AuthCard } from '../components/AuthCard';
+import { TopAppBar } from '../components/TopAppBar';
+import { useAura } from '../context/AuraContext';
+
+const DISCOVER_CHIPS = ['Curated', 'Daily Drops', 'New York', 'Gold Tier', 'Sustainable'] as const;
+type DiscoverChip = (typeof DISCOVER_CHIPS)[number];
+
+export function DiscoverScreen() {
+  const {
+    user,
+    profile,
+    isAdmin,
+    points,
+    annualSpend,
+    products,
+    collections,
+    catalogLoading,
+    seedCatalogAsAdmin,
+    navigateTo,
+    searchQuery,
+    formatPrice,
+  } = useAura();
+  const [selectedChip, setSelectedChip] = useState<DiscoverChip>('Curated');
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+  const [showPerkModal, setShowPerkModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const isGoldMember = points >= 500 || annualSpend >= 1000;
+
+  const dailyDrops = useMemo(() => {
+    const drops = products.filter((p) => p.inDiscoverDrops);
+    return drops.length > 0 ? drops : products.slice(0, 4);
+  }, [products]);
+
+  const trendingItems = useMemo(() => {
+    const base = products.filter((p) => p.inTrendingToday || selectedChip !== 'Curated');
+    const byChip =
+      selectedChip === 'Curated'
+        ? products.filter((p) => p.inTrendingToday)
+        : base.filter((p) => p.discoverTags.includes(selectedChip));
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return byChip;
+    return byChip.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.subtitle.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+    );
+  }, [products, searchQuery, selectedChip]);
+
+  const discoverCollections = useMemo(() => {
+    const tagged = collections.filter((c) => c.variant === 'discover');
+    const source = tagged.length > 0 ? tagged : collections;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return source;
+    return source.filter(
+      (c) => c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q)
+    );
+  }, [collections, searchQuery]);
+
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || dailyDrops.length === 0) return;
+    const cardWidth = el.firstElementChild?.getBoundingClientRect().width ?? 320;
+    const idx = Math.round(el.scrollLeft / (cardWidth + 16));
+    setActiveSlide(Math.max(0, Math.min(dailyDrops.length - 1, idx)));
+  };
+
+  const scrollToSlide = useCallback((idx: number) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const child = el.children[idx] as HTMLElement | undefined;
+    if (child) {
+      el.scrollTo({ left: child.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+      setActiveSlide(idx);
+    }
+  }, []);
+
+  // Auto-slide Daily Drops continuously from right to left
+  useEffect(() => {
+    if (catalogLoading || dailyDrops.length <= 1 || carouselPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => {
+        const nextIdx = (prev + 1) % dailyDrops.length;
+        const el = carouselRef.current;
+        const child = el?.children[nextIdx] as HTMLElement | undefined;
+        if (el && child) {
+          el.scrollTo({ left: child.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+        }
+        return nextIdx;
+      });
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [carouselPaused, catalogLoading, dailyDrops.length]);
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    try {
+      await seedCatalogAsAdmin();
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <TopAppBar
+        searchPlaceholder="Search silk dresses, ceramics, jewelry..."
+        onSearchSubmit={(q) => navigateTo('shop', { searchQuery: q })}
+      />
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-28 flex flex-col gap-section">
+        {/* 1. Aura Gold Perk Banner */}
+        <section
+          aria-label="Aura Gold Perk"
+          className="rounded-lg bg-inverse text-on-inverse p-gutter-lg sm:p-gutter-xl flex items-center justify-between gap-gutter-lg"
+        >
+          <div className="flex items-start gap-gutter-md min-w-0">
+            <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                redeem
+              </span>
+            </div>
+            <div className="flex flex-col gap-gutter-xs min-w-0">
+              <h2 className="font-title text-title-md text-on-inverse">
+                {isGoldMember ? 'Aura Gold Perk Active' : 'Aura Membership Perks'}
+              </h2>
+              <p className="text-body-sm text-on-inverse/80 text-pretty">
+                {isGoldMember
+                  ? '5% member savings and priority courier delivery unlocked on your account.'
+                  : `Earn 500 points or ${formatPrice(1000, { decimals: 0 })} in annual orders to unlock 5% off and express perks.`}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPerkModal(true)}
+            className="shrink-0 rounded-full bg-primary-soft text-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-surface transition-colors duration-state-change whitespace-nowrap cursor-pointer"
+          >
+            View details
+          </button>
+        </section>
+
+        {/* Empty Storefront State if catalog hasn't been initialized yet */}
+        {!catalogLoading && products.length === 0 && (
+          <section className="rounded-lg border border-line bg-surface p-gutter-xl flex flex-col items-start gap-gutter-md">
+            <h1 className="font-headline text-headline-md text-ink">Storefront Catalog Setup</h1>
+            <p className="text-body-md text-ink-2">
+              {isAdmin
+                ? 'Your live Firestore catalog is empty. Initialize the starter collection or add products in Store Operations.'
+                : 'Our seasonal collection is currently being stocked. Sign in as a store administrator to publish inventory.'}
+            </p>
+            {isAdmin ? (
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={handleSeed}
+                className="rounded-full bg-primary text-on-primary px-gutter-xl py-gutter-sm font-label text-label-md hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {seeding ? 'Initializing Catalog...' : 'Initialize Starter Catalog'}
+              </button>
+            ) : !user ? (
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="rounded-full bg-primary text-on-primary px-gutter-xl py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"
+              >
+                Sign in to Aura
+              </button>
+            ) : null}
+          </section>
+        )}
+
+        {/* 2. Daily Drops Carousel (Right-to-Left Auto Slide) */}
+        {(catalogLoading || dailyDrops.length > 0) && (
+          <section
+            aria-labelledby="daily-drops-heading"
+            onMouseEnter={() => setCarouselPaused(true)}
+            onMouseLeave={() => setCarouselPaused(false)}
+            onTouchStart={() => setCarouselPaused(true)}
+            onTouchEnd={() => setCarouselPaused(false)}
+            onFocus={() => setCarouselPaused(true)}
+            onBlur={() => setCarouselPaused(false)}
+            className="flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex items-center gap-gutter-sm">
+                <h1 id="daily-drops-heading" className="font-headline text-headline-lg text-ink">
+                  Daily Drops
+                </h1>
+              </div>
+              <div className="flex items-center gap-gutter-sm">
+                {dailyDrops.length > 1 && (
+                  <div className="hidden sm:flex items-center gap-gutter-xs">
+                    <button
+                      type="button"
+                      aria-label="Previous drop"
+                      onClick={() =>
+                        scrollToSlide((activeSlide - 1 + dailyDrops.length) % dailyDrops.length)
+                      }
+                      className="w-8 h-8 rounded-full bg-surface-2 border border-line text-ink hover:border-primary flex items-center justify-center cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        chevron_left
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next drop"
+                      onClick={() => scrollToSlide((activeSlide + 1) % dailyDrops.length)}
+                      className="w-8 h-8 rounded-full bg-surface-2 border border-line text-ink hover:border-primary flex items-center justify-center cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        chevron_right
+                      </span>
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('shop', { collectionId: null, category: 'All Items' })}
+                  className="font-label text-label-lg text-primary hover:underline cursor-pointer"
+                >
+                  See all
+                </button>
+              </div>
+            </div>
+
+            {catalogLoading ? (
+              <div className="flex gap-gutter-lg overflow-hidden">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="shrink-0 w-[82%] sm:w-[320px] h-72 rounded-lg bg-surface-2 border border-line animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                <div
+                  ref={carouselRef}
+                  onScroll={handleCarouselScroll}
+                  className="flex gap-gutter-lg overflow-x-auto snap-x snap-mandatory pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 no-scrollbar"
+                >
+                  {dailyDrops.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTo('product', { productId: item.id })}
+                      className="text-left snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change cursor-pointer"
+                    >
+                      <div className="relative w-full h-56 bg-surface-2">
+                        <AuraImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                        {item.badge && (
+                          <span
+                            className={`absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
+                              item.badgeVariant === 'primary'
+                                ? 'bg-primary text-on-primary'
+                                : 'bg-surface text-ink border border-line'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-gutter-lg flex items-center justify-between gap-gutter-md w-full">
+                        <h3 className="font-title text-title-md text-ink truncate">{item.title}</h3>
+                        <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                          {formatPrice(item.price)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Page Dots */}
+                <div className="flex items-center justify-center gap-gutter-sm">
+                  {dailyDrops.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={`View slide ${idx + 1}: ${item.title}`}
+                      onClick={() => scrollToSlide(idx)}
+                      className={`h-1.5 rounded-full transition-all duration-state-change cursor-pointer ${
+                        activeSlide === idx ? 'w-5 bg-primary' : 'w-1.5 bg-line hover:bg-ink-2'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* 3. Filter Chips */}
+        <section
+          aria-label="Discover filters"
+          className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 no-scrollbar"
+        >
+          {DISCOVER_CHIPS.map((chip) => {
+            const active = selectedChip === chip;
+            return (
+              <button
+                key={chip}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedChip(chip)}
+                className={`shrink-0 rounded-full px-gutter-lg py-gutter-sm font-label text-label-md transition-colors duration-state-change whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-2 text-ink border border-line hover:bg-primary-soft hover:text-primary'
+                }`}
+              >
+                {chip}
+              </button>
+            );
+          })}
+        </section>
+
+        {/* 4. Trending Today List */}
+        {(catalogLoading || products.length > 0) && (
+          <section aria-labelledby="trending-heading" className="flex flex-col gap-gutter-md">
+            <div className="flex items-end justify-between gap-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center gap-gutter-sm">
+                  <h2 id="trending-heading" className="font-headline text-headline-md text-ink">
+                    {selectedChip === 'Curated' ? 'Trending Today' : `${selectedChip} Picks`}
+                  </h2>
+                  <span className="rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-md tabular-nums">
+                    {trendingItems.length}
+                  </span>
+                </div>
+                <p className="text-body-sm text-ink-2">
+                  Standard delivery in 2-4 business days with real-time tracking
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTo('shop', { collectionId: null, category: 'All Items' })}
+                className="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg shrink-0 hover:underline cursor-pointer"
+              >
+                <span>See all</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  chevron_right
+                </span>
+              </button>
+            </div>
+
+            {catalogLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-24 rounded-lg border border-line bg-surface-2 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : trendingItems.length === 0 ? (
+              <div className="rounded-lg border border-line bg-surface-2 p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+                <p className="font-title text-title-md text-ink">No matching items</p>
+                <p className="text-body-sm text-ink-2">
+                  Try clearing your search or selecting another curated filter.
+                </p>
+              </div>
+            ) : (
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {trendingItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('product', { productId: item.id })}
+                      className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
+                    >
+                      <AuraImage
+                        src={item.image}
+                        alt={item.title}
+                        className="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0"
+                      />
+                      <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                        <span className="font-title text-title-md text-ink truncate">{item.title}</span>
+                        <span className="text-body-sm text-ink-2 truncate">{item.subtitle}</span>
+                      </div>
+                      <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                        {formatPrice(item.price)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* 5. Curated Collections List */}
+        {(catalogLoading || discoverCollections.length > 0) && (
+          <section aria-labelledby="collections-heading" className="flex flex-col gap-gutter-md">
+            <div className="flex items-end justify-between gap-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center gap-gutter-sm">
+                  <h2 id="collections-heading" className="font-headline text-headline-md text-ink">
+                    Curated Collections
+                  </h2>
+                  <span className="rounded-full bg-surface-2 text-ink px-gutter-sm py-0.5 font-label text-label-md tabular-nums">
+                    {discoverCollections.length}
+                  </span>
+                </div>
+                <p className="text-body-sm text-ink-2">
+                  Seasonal capsules curated from our studio artisans
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTo('shop', { collectionId: null, category: 'All Items' })}
+                className="inline-flex items-center gap-gutter-xs text-primary font-label text-label-lg shrink-0 hover:underline cursor-pointer"
+              >
+                <span>Explore</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </button>
+            </div>
+
+            {catalogLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {[0, 1].map((i) => (
+                  <div
+                    key={i}
+                    className="h-24 rounded-lg border border-line bg-surface-2 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : (
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {discoverCollections.map((col) => (
+                  <li key={col.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateTo('shop', { collectionId: col.id, category: 'All Items' })
+                      }
+                      className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
+                    >
+                      <AuraImage
+                        src={col.image}
+                        alt={col.title}
+                        className="w-20 h-16 rounded-md object-cover bg-surface-2 shrink-0"
+                      />
+                      <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                        <span className="font-title text-title-md text-ink truncate">{col.title}</span>
+                        <span className="text-body-sm text-ink-2 truncate">{col.subtitle}</span>
+                      </div>
+                      <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                        {col.priceLabel || `${col.piecesCount} pcs`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </main>
+
+      {/* Aura Gold Perk Details Modal */}
+      {showPerkModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="perk-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-gutter-lg"
+          onClick={() => setShowPerkModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl bg-surface border border-line p-gutter-xl flex flex-col gap-gutter-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-gutter-md">
+              <div className="flex items-center gap-gutter-md">
+                <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    redeem
+                  </span>
+                </div>
+                <div>
+                  <h3 id="perk-modal-title" className="font-headline text-headline-md text-ink">
+                    Aura Gold Membership
+                  </h3>
+                  <p className="text-body-sm text-ink-2">
+                    {user
+                      ? `${profile?.displayName || user.email} · ${isGoldMember ? 'Gold Tier Active' : `${points} / 500 pts`}`
+                      : 'Sign in with Google or email to track points'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close details"
+                onClick={() => setShowPerkModal(false)}
+                className="w-8 h-8 rounded-full bg-surface-2 text-ink flex items-center justify-center hover:bg-line cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+            <p className="text-body-md text-ink-2">
+              Members earn loyalty points on every order (20% of subtotal). Reaching 500 points or{' '}
+              {formatPrice(1000, { decimals: 0 })} in annual orders unlocks Aura Gold: an automatic 5%
+              member discount and priority dispatch on every order.
+            </p>
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setShowPerkModal(false)}
+                className="rounded-full bg-surface text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:bg-surface-2 cursor-pointer"
+              >
+                Close
+              </button>
+              {!user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPerkModal(false);
+                    setShowAuthModal(true);
+                  }}
+                  className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"
+                >
+                  Sign in to Aura
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPerkModal(false);
+                    navigateTo('shop');
+                  }}
+                  className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"
+                >
+                  Explore Collection
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Auth Modal */}
+      {showAuthModal && !user && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-gutter-lg"
+          onClick={() => setShowAuthModal(false)}
+        >
+          <div className="w-full max-w-md relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label="Close sign in"
+              onClick={() => setShowAuthModal(false)}
+              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-surface-2 text-ink flex items-center justify-center hover:bg-line cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                close
+              </span>
+            </button>
+            <AuthCard onSuccess={() => setShowAuthModal(false)} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

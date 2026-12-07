@@ -89,9 +89,16 @@ export function AuthCard({
         compact ? 'p-gutter-lg' : 'p-gutter-xl'
       }`}
     >
-      <div className="flex flex-col gap-gutter-xs">
-        <h2 className="font-headline text-headline-md text-ink">{title}</h2>
-        <p className="text-body-sm text-ink-2">{subtitle}</p>
+      <div className="flex items-center gap-gutter-md">
+        <img
+          src="/assets/aistudio/Aura_Collections_Gold_Monogram_Logo_a081be99.png"
+          alt="Aura Collections"
+          className="w-12 h-12 rounded-full object-cover ring-1 ring-line bg-inverse shrink-0"
+        />
+        <div className="flex flex-col gap-gutter-xs min-w-0">
+          <h2 className="font-headline text-headline-md text-ink">{title}</h2>
+          <p className="text-body-sm text-ink-2">{subtitle}</p>
+        </div>
       </div>
 
       {/* Primary Google Sign-In */}

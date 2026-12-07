@@ -9,6 +9,8 @@ interface TopAppBarProps {
   onSearchSubmit?: (query: string) => void;
 }
 
+const SITE_LOGO_SRC = '/assets/aistudio/Aura_Collections_Gold_Monogram_Logo_a081be99.png';
+
 export function TopAppBar({
   mode = 'search',
   title = '',
@@ -40,24 +42,36 @@ export function TopAppBar({
     return (
       <header className="sticky top-0 z-30 bg-surface border-b border-line">
         <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0">
             <button
               type="button"
               onClick={goBack}
               aria-label={`Close ${title.toLowerCase()}`}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-2 text-ink hover:bg-line transition-colors duration-state-change cursor-pointer shrink-0"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 close
               </span>
             </button>
-            <h1 className="font-headline text-headline-md text-ink">{title}</h1>
+            <button
+              type="button"
+              onClick={() => navigateTo('discover')}
+              aria-label="Aura Collections home"
+              className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+            >
+              <img
+                src={SITE_LOGO_SRC}
+                alt="Aura Collections"
+                className="w-9 h-9 rounded-full object-cover ring-1 ring-line bg-inverse"
+              />
+            </button>
+            <h1 className="font-headline text-headline-md text-ink truncate">{title}</h1>
           </div>
           {isAdmin && screen !== 'admin' && (
             <button
               type="button"
               onClick={() => navigateTo('admin')}
-              className="inline-flex items-center gap-1 rounded-full bg-primary-soft text-primary px-gutter-md py-1.5 font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-primary-soft text-primary px-gutter-md py-1.5 font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors cursor-pointer shrink-0"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 admin_panel_settings
@@ -83,6 +97,27 @@ export function TopAppBar({
     <>
       <header className="sticky top-0 z-30 bg-surface border-b border-line">
         <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-sm sm:gap-gutter-md">
+          <button
+            type="button"
+            onClick={() => navigateTo('discover')}
+            aria-label="Aura Collections home"
+            className="inline-flex items-center gap-gutter-sm shrink-0 group cursor-pointer focus:outline-none"
+          >
+            <img
+              src={SITE_LOGO_SRC}
+              alt="Aura Collections"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover ring-1 ring-line bg-inverse shadow-sm group-hover:ring-primary transition-all"
+            />
+            <div className="hidden md:flex flex-col text-left leading-tight">
+              <span className="font-headline text-title-md tracking-wide text-ink group-hover:text-primary transition-colors">
+                AURA
+              </span>
+              <span className="font-label text-[10px] tracking-[0.2em] uppercase text-ink-2">
+                Collections
+              </span>
+            </div>
+          </button>
+
           <form onSubmit={handleSubmit} className="relative flex items-center flex-1 min-w-0">
             <label className="relative flex items-center flex-1">
               <span className="sr-only font-label text-label-md">{searchPlaceholder}</span>

@@ -125,6 +125,10 @@ export interface Order {
   currency?: CurrencyCode;
   exchangeRate?: number;
   chargedTotal?: number;
+  paymentProvider?: 'paystack';
+  paymentReference?: string;
+  paymentStatus?: 'paid' | 'pending' | 'failed';
+  paymentChannel?: string;
   promoCode?: string;
   deliveryOptionId: 'standard' | 'overnight' | 'green';
   deliveryMethod: string;

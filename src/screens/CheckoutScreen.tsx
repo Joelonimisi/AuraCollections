@@ -1,16 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import PaystackPop from '@paystack/inline-js';
 import { AuthCard } from '../components/AuthCard';
 import { FancyCartIcon } from '../components/FancyCartIcon';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
 import { DELIVERY_OPTIONS } from '../data/catalog';
 import { formatOrderChargedAmount } from '../lib/auraService';
-import { Order } from '../types/aura';
+import {
+  fetchPaystackConfig,
+  initializePaystackCheckout,
+  type PaystackGatewayConfig,
+  verifyPaystackPayment,
+} from '../lib/paystackClient';
+import { Order, ShippingAddress } from '../types/aura';
+
+const PENDING_SHIPPING_KEY = 'aura_pending_paystack_shipping_v1';
+
+function loadPendingShipping(): Omit<ShippingAddress, 'id'> | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_SHIPPING_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Omit<ShippingAddress, 'id'>;
+    if (!parsed?.fullName || !parsed?.street) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingShipping(form: Omit<ShippingAddress, 'id'>) {
+  try {
+    sessionStorage.setItem(PENDING_SHIPPING_KEY, JSON.stringify(form));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearPendingShipping() {
+  try {
+    sessionStorage.removeItem(PENDING_SHIPPING_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export function CheckoutScreen() {
   const {
     user,
     profile,
+    updateProfile,
     resendVerificationEmail,
     cart,
     cartCount,
@@ -40,8 +78,35 @@ export function CheckoutScreen() {
   const [showPromo, setShowPromo] = useState(false);
   const [promoInput, setPromoInput] = useState('');
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+
+  const [gatewayConfig, setGatewayConfig] = useState<PaystackGatewayConfig | null>(null);
+  const [paymentPhase, setPaymentPhase] = useState<'idle' | 'initializing' | 'awaiting' | 'verifying'>('idle');
+  const [pendingCheckout, setPendingCheckout] = useState<{
+    reference: string;
+    authorizationUrl: string;
+  } | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const handledRedirectRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPaystackConfig()
+      .then((cfg) => {
+        if (!cancelled) setGatewayConfig(cfg);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setGatewayConfig({
+            configured: false,
+            mode: 'unconfigured',
+            supportedCurrencies: ['NGN', 'USD', 'GBP', 'EUR'],
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (defaultAddress) {
@@ -56,9 +121,81 @@ export function CheckoutScreen() {
     }
   }, [defaultAddress, profile?.displayName]);
 
+  const finalizeVerifiedPaystackOrder = useCallback(
+    async (
+      idToken: string,
+      reference: string,
+      shippingSnapshot: Omit<ShippingAddress, 'id'>
+    ) => {
+      setPaymentPhase('verifying');
+      try {
+        const verified = await verifyPaystackPayment(idToken, reference);
+        if (!verified.verified) {
+          throw new Error('Payment could not be verified by Paystack.');
+        }
+
+        const order = await completeOrder(shippingSnapshot, {
+          provider: 'paystack',
+          reference: verified.reference,
+          status: 'paid',
+          channel: verified.channel,
+        });
+
+        if (order) {
+          clearPendingShipping();
+          setPendingCheckout(null);
+          setConfirmedOrder(order);
+          showToast(`Payment verified · Order ${order.id} confirmed`);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to verify Paystack transaction.';
+        setFormError(msg);
+      } finally {
+        setPaymentPhase('idle');
+      }
+    },
+    [completeOrder, showToast]
+  );
+
+  // Support Paystack redirect callback (?reference=... or ?trxref=...)
+  useEffect(() => {
+    if (handledRedirectRef.current || !user || !profile || cart.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('reference') || params.get('trxref');
+    if (!ref) return;
+
+    handledRedirectRef.current = true;
+    const restoredShipping = loadPendingShipping() || {
+      fullName: fullName.trim() || profile.displayName || user.email || 'Aura Customer',
+      street: street.trim() || defaultAddress?.street || 'On-file delivery address',
+      unit: unit.trim() || defaultAddress?.unit || '',
+      city: city.trim() || defaultAddress?.city || 'Lagos',
+      state: stateCode || defaultAddress?.state || 'NY',
+      postalCode: postalCode.trim() || defaultAddress?.postalCode || '100001',
+    };
+
+    window.history.replaceState({}, '', `${window.location.pathname}#checkout`);
+    user.getIdToken().then((idToken) => {
+      finalizeVerifiedPaystackOrder(idToken, ref, restoredShipping);
+    });
+  }, [
+    cart.length,
+    city,
+    defaultAddress,
+    finalizeVerifiedPaystackOrder,
+    fullName,
+    postalCode,
+    profile,
+    stateCode,
+    street,
+    unit,
+    user,
+  ]);
+
   const shippingCost = selectedDeliveryOption.price;
   const estimatedTax = Math.round(cartSubtotal * 0.08 * 100) / 100;
   const orderTotal = Math.max(0, cartSubtotal - cartDiscount + shippingCost + estimatedTax);
+  const submitting = paymentPhase !== 'idle';
 
   const handleSaveAddress = async () => {
     if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
@@ -77,9 +214,9 @@ export function CheckoutScreen() {
     });
   };
 
-  const handleCompleteOrder = async () => {
+  const handlePayWithPaystack = async () => {
     if (!user) {
-      setFormError('Please sign in above using Google or Email/Password before placing your order.');
+      setFormError('Please sign in above using Google or Email/Password before paying.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -91,24 +228,78 @@ export function CheckoutScreen() {
       setFormError('Please complete all required shipping address fields.');
       return;
     }
+
+    const shippingSnapshot: Omit<ShippingAddress, 'id'> = {
+      fullName: fullName.trim(),
+      street: street.trim(),
+      unit: unit.trim(),
+      city: city.trim(),
+      state: stateCode,
+      postalCode: postalCode.trim(),
+    };
+
     setFormError(null);
-    setSubmitting(true);
+    setPaymentPhase('initializing');
+    savePendingShipping(shippingSnapshot);
+
     try {
-      const order = await completeOrder({
-        fullName: fullName.trim(),
-        street: street.trim(),
-        unit: unit.trim(),
-        city: city.trim(),
-        state: stateCode,
-        postalCode: postalCode.trim(),
+      const idToken = await user.getIdToken();
+      const callbackUrl = `${window.location.origin}${window.location.pathname}#checkout`;
+      const init = await initializePaystackCheckout(idToken, {
+        items: cart.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+        currency,
+        deliveryOptionId: selectedDeliveryOption.id,
+        promoCode: appliedPromo?.code ?? null,
+        customerName: shippingSnapshot.fullName,
+        callbackUrl,
       });
-      if (order) {
-        setConfirmedOrder(order);
-        showToast(`Order ${order.id} confirmed`);
-      }
-    } finally {
-      setSubmitting(false);
+
+      setPendingCheckout({
+        reference: init.reference,
+        authorizationUrl: init.authorization_url,
+      });
+      setPaymentPhase('awaiting');
+
+      const popup = new PaystackPop();
+      popup.resumeTransaction(init.access_code, {
+        onSuccess: (tx) => {
+          const txRef = tx?.reference || init.reference;
+          finalizeVerifiedPaystackOrder(idToken, txRef, shippingSnapshot);
+        },
+        onCancel: () => {
+          setPaymentPhase('idle');
+          showToast('Paystack checkout closed before completion');
+        },
+        onError: (psErr) => {
+          setPaymentPhase('idle');
+          setFormError(
+            psErr?.message ||
+              'Could not load Paystack modal here. Use the Paystack Hosted Page link below to complete payment.'
+          );
+        },
+      });
+    } catch (err) {
+      setPaymentPhase('idle');
+      const msg = err instanceof Error ? err.message : 'Unable to start Paystack payment.';
+      setFormError(msg);
     }
+  };
+
+  const handleManualVerifyPending = async () => {
+    if (!user || !pendingCheckout) return;
+    const shippingSnapshot: Omit<ShippingAddress, 'id'> = {
+      fullName: fullName.trim(),
+      street: street.trim(),
+      unit: unit.trim(),
+      city: city.trim(),
+      state: stateCode,
+      postalCode: postalCode.trim(),
+    };
+    const idToken = await user.getIdToken();
+    await finalizeVerifiedPaystackOrder(idToken, pendingCheckout.reference, shippingSnapshot);
   };
 
   const handlePromoSubmit = async (e: React.FormEvent) => {
@@ -117,6 +308,9 @@ export function CheckoutScreen() {
     setPromoMsg(res.message);
     if (res.ok) setPromoInput('');
   };
+
+  const showCurrencySwitchHint =
+    formError && /currency/i.test(formError) && currency !== 'NGN';
 
   if (confirmedOrder) {
     return (
@@ -168,6 +362,18 @@ export function CheckoutScreen() {
                   {confirmedOrder.trackingNumber}
                 </dd>
               </div>
+              {confirmedOrder.paymentReference && (
+                <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
+                  <dt className="text-body-md text-ink-2">Paystack Payment</dt>
+                  <dd className="font-label text-label-md text-ink text-right">
+                    <span className="text-primary capitalize">
+                      {confirmedOrder.paymentStatus || 'paid'}
+                    </span>
+                    {confirmedOrder.paymentChannel ? ` (${confirmedOrder.paymentChannel})` : ''} ·{' '}
+                    <span className="tabular-nums">{confirmedOrder.paymentReference}</span>
+                  </dd>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
                 <dt className="text-body-md text-ink-2">Destination</dt>
                 <dd className="font-label text-label-md text-ink text-right">
@@ -176,7 +382,7 @@ export function CheckoutScreen() {
               </div>
               <div className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
                 <dt className="text-body-md text-ink-2">
-                  Total Charged {confirmedOrder.currency ? `(${confirmedOrder.currency})` : ''}
+                  Total Paid {confirmedOrder.currency ? `(${confirmedOrder.currency})` : ''}
                 </dt>
                 <dd className="font-title text-title-md text-primary tabular-nums">
                   {formatOrderChargedAmount(confirmedOrder, currency)}
@@ -216,19 +422,33 @@ export function CheckoutScreen() {
           <div className="grid grid-cols-3 gap-gutter-sm">
             <div className="h-1.5 rounded-full bg-primary" />
             <div className="h-1.5 rounded-full bg-primary" />
-            <div className="h-1.5 rounded-full bg-surface-2" />
+            <div
+              className={`h-1.5 rounded-full ${
+                paymentPhase === 'awaiting' || paymentPhase === 'verifying'
+                  ? 'bg-primary'
+                  : 'bg-surface-2'
+              }`}
+            />
           </div>
           <div className="grid grid-cols-3 text-center">
             <span className="text-body-sm text-primary">Cart</span>
             <span className="font-label text-label-md text-primary">Shipping</span>
-            <span className="text-body-sm text-ink-2">Payment</span>
+            <span
+              className={
+                paymentPhase === 'awaiting' || paymentPhase === 'verifying'
+                  ? 'font-label text-label-md text-primary'
+                  : 'text-body-sm text-ink-2'
+              }
+            >
+              Paystack Payment
+            </span>
           </div>
         </section>
 
         {!user ? (
           <AuthCard
             title="Sign in to complete checkout"
-            subtitle="Sign in with Google or email & password so your order confirmation, shipping addresses, loyalty points, and support tickets are securely saved."
+            subtitle="Sign in with Google or email & password so your Paystack receipt, shipping addresses, loyalty points, and support tickets are securely saved."
           />
         ) : !user.emailVerified ? (
           <div className="rounded-lg border border-primary/30 bg-primary-soft/50 p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -330,9 +550,22 @@ export function CheckoutScreen() {
           </div>
 
           {formError && (
-            <p className="rounded-md bg-danger/10 text-danger px-gutter-md py-gutter-sm text-body-sm">
-              {formError}
-            </p>
+            <div className="rounded-md bg-danger/10 border border-danger/20 text-danger px-gutter-md py-gutter-sm text-body-sm flex flex-col gap-gutter-xs">
+              <p>{formError}</p>
+              {showCurrencySwitchHint && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await updateProfile({ currency: 'NGN' });
+                    setFormError(null);
+                    showToast('Billing currency switched to NGN (₦)');
+                  }}
+                  className="self-start rounded-full bg-surface border border-line text-primary px-gutter-md py-1 font-label text-label-sm hover:border-primary cursor-pointer"
+                >
+                  Switch Billing Currency to NGN (₦)
+                </button>
+              )}
+            </div>
           )}
 
           <form
@@ -387,17 +620,18 @@ export function CheckoutScreen() {
 
             <div className="grid grid-cols-2 gap-gutter-md">
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-ink">State</span>
+                <span className="font-label text-label-md text-ink">State / Region</span>
                 <select
                   value={stateCode}
                   onChange={(e) => setStateCode(e.target.value)}
                   className="w-full rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
                 >
+                  <option value="LA">LA (Lagos)</option>
+                  <option value="ABJ">ABJ (Abuja)</option>
                   <option value="NY">NY</option>
                   <option value="CA">CA</option>
                   <option value="WA">WA</option>
-                  <option value="TX">TX</option>
-                  <option value="MA">MA</option>
+                  <option value="LDN">LDN (London)</option>
                 </select>
               </label>
 
@@ -416,7 +650,87 @@ export function CheckoutScreen() {
           </form>
         </section>
 
-        {/* 4. Order Summary */}
+        {/* 4. Paystack Payment Gateway Card */}
+        <section
+          aria-labelledby="paystack-gateway-heading"
+          className="rounded-lg border border-line bg-surface p-gutter-lg flex flex-col gap-gutter-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                verified_user
+              </span>
+              <h2 id="paystack-gateway-heading" className="font-headline text-headline-md text-ink">
+                Paystack Payment Gateway
+              </h2>
+            </div>
+            <span
+              className={`rounded-full px-gutter-md py-0.5 font-label text-label-sm ${
+                gatewayConfig?.configured
+                  ? 'bg-primary-soft text-primary'
+                  : 'bg-surface-2 text-ink-2'
+              }`}
+            >
+              {gatewayConfig === null
+                ? 'Checking gateway...'
+                : gatewayConfig.mode === 'live'
+                  ? 'Paystack Live'
+                  : gatewayConfig.mode === 'test'
+                    ? 'Paystack Test Mode'
+                    : 'Secret Key Required'}
+            </span>
+          </div>
+
+          <p className="text-body-sm text-ink-2">
+            Pay securely by Card, Bank Transfer, USSD, or Apple Pay via Paystack. Amounts are
+            verified server-side in <strong className="text-ink">{currency}</strong> before your
+            order is finalized.
+          </p>
+
+          {gatewayConfig && !gatewayConfig.configured && (
+            <div className="rounded-md bg-surface-2 border border-line p-gutter-md text-body-sm text-ink-2">
+              To activate live Paystack payments, add{' '}
+              <code className="text-ink font-label">PAYSTACK_SECRET_KEY</code> in AI Studio Secrets
+              or your Vercel Project Environment Variables.
+            </div>
+          )}
+
+          {pendingCheckout && (
+            <div className="rounded-md border border-primary/30 bg-primary-soft/40 p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span className="font-label text-label-md text-ink">
+                  Transaction Reference: <span className="tabular-nums">{pendingCheckout.reference}</span>
+                </span>
+              </div>
+              <p className="text-body-sm text-ink-2">
+                Already completed payment in Paystack or prefer the hosted checkout page?
+              </p>
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <a
+                  href={pendingCheckout.authorizationUrl}
+                  target="_top"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-gutter-xs rounded-full bg-surface border border-line text-ink px-gutter-md py-1.5 font-label text-label-sm hover:border-primary"
+                >
+                  <span>Open Paystack Hosted Page</span>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    open_in_new
+                  </span>
+                </a>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleManualVerifyPending}
+                  className="inline-flex items-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-md py-1.5 font-label text-label-sm hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  Verify Payment &amp; Confirm Order
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 5. Order Summary */}
         <section
           aria-labelledby="checkout-summary-heading"
           className="rounded-lg border border-line bg-surface p-gutter-lg flex flex-col gap-gutter-md"
@@ -496,7 +810,7 @@ export function CheckoutScreen() {
               <dd className="text-body-md text-ink tabular-nums">{formatPrice(estimatedTax)}</dd>
             </div>
             <div className="flex items-center justify-between pt-gutter-sm border-t border-line">
-              <dt className="font-title text-title-md text-ink">Total</dt>
+              <dt className="font-title text-title-md text-ink">Total ({currency})</dt>
               <dd className="font-title text-title-lg text-ink tabular-nums">
                 {formatPrice(orderTotal)}
               </dd>
@@ -505,7 +819,7 @@ export function CheckoutScreen() {
         </section>
       </main>
 
-      {/* 5. Sticky Action Bar */}
+      {/* 6. Sticky Action Bar */}
       <div className="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line">
         <div className="max-w-3xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
           <div className="flex items-center justify-between sm:block">
@@ -525,16 +839,20 @@ export function CheckoutScreen() {
             <button
               type="button"
               disabled={submitting || cart.length === 0}
-              onClick={handleCompleteOrder}
+              onClick={handlePayWithPaystack}
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-50 transition-colors duration-state-change cursor-pointer"
             >
               <FancyCartIcon size={18} />
               <span>
                 {!user
-                  ? 'Sign in to Order'
-                  : submitting
-                    ? 'Placing Order...'
-                    : `Complete Order · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+                  ? 'Sign in to Pay'
+                  : paymentPhase === 'initializing'
+                    ? 'Connecting to Paystack...'
+                    : paymentPhase === 'awaiting'
+                      ? 'Complete Paystack Window...'
+                      : paymentPhase === 'verifying'
+                        ? 'Verifying Payment...'
+                        : `Pay with Paystack · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
               </span>
             </button>
           </div>

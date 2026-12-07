@@ -659,6 +659,20 @@ export function ProfileScreen() {
                   {selectedOrder.addressSummary}
                 </dd>
               </div>
+              {selectedOrder.paymentReference && (
+                <div className="flex justify-between gap-2 px-gutter-md py-gutter-sm">
+                  <dt className="text-body-sm text-ink-2">Payment</dt>
+                  <dd className="text-body-sm font-label text-ink text-right">
+                    <span className="text-primary capitalize">
+                      Paystack ({selectedOrder.paymentStatus || 'paid'}
+                      {selectedOrder.paymentChannel ? ` · ${selectedOrder.paymentChannel}` : ''})
+                    </span>
+                    <div className="text-ink-2 font-normal tabular-nums">
+                      Ref: {selectedOrder.paymentReference}
+                    </div>
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-2 px-gutter-md py-gutter-sm">
                 <dt className="text-body-sm text-ink-2">
                   Amount {selectedOrder.currency ? `(${selectedOrder.currency})` : ''}

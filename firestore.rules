@@ -230,7 +230,9 @@ service cloud.firestore {
       && data.keys().hasOnly([
         'userId', 'customerEmail', 'customerName', 'items', 'itemsSummary',
         'subtotal', 'shippingCost', 'discount', 'tax', 'total',
-        'currency', 'exchangeRate', 'chargedTotal', 'promoCode',
+        'currency', 'exchangeRate', 'chargedTotal',
+        'paymentProvider', 'paymentReference', 'paymentStatus', 'paymentChannel',
+        'promoCode',
         'deliveryOptionId', 'deliveryMethod', 'eta', 'addressSummary',
         'status', 'trackingNumber', 'createdAt', 'updatedAt'
       ])
@@ -247,6 +249,10 @@ service cloud.firestore {
       && (!('currency' in data) || data.currency in ['USD', 'EUR', 'GBP', 'NGN'])
       && (!('exchangeRate' in data) || (data.exchangeRate is number && data.exchangeRate > 0 && data.exchangeRate <= 10000))
       && (!('chargedTotal' in data) || (data.chargedTotal is number && data.chargedTotal >= 0 && data.chargedTotal <= 1000000000))
+      && (!('paymentProvider' in data) || data.paymentProvider in ['paystack'])
+      && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() >= 3 && data.paymentReference.size() <= 120))
+      && (!('paymentStatus' in data) || data.paymentStatus in ['paid', 'pending', 'failed'])
+      && (!('paymentChannel' in data) || (data.paymentChannel is string && data.paymentChannel.size() <= 40))
       && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 20))
       && data.deliveryOptionId in ['standard', 'overnight', 'green']
       && data.deliveryMethod is string && data.deliveryMethod.size() >= 1 && data.deliveryMethod.size() <= 80

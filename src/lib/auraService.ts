@@ -590,6 +590,12 @@ export async function placeCustomerOrder(params: {
   eta: string;
   customerName: string;
   addressSummary: string;
+  payment?: {
+    provider: 'paystack';
+    reference: string;
+    status: 'paid' | 'pending' | 'failed';
+    channel: string;
+  };
 }): Promise<Order> {
   const orderNum = Math.floor(100000 + Math.random() * 899999);
   const orderId = `ORD-${orderNum}`;
@@ -636,6 +642,12 @@ export async function placeCustomerOrder(params: {
   };
   if (params.promoCode) {
     orderDoc.promoCode = clampStr(params.promoCode, 20);
+  }
+  if (params.payment) {
+    orderDoc.paymentProvider = params.payment.provider;
+    orderDoc.paymentReference = clampStr(params.payment.reference, 120);
+    orderDoc.paymentStatus = params.payment.status;
+    orderDoc.paymentChannel = clampStr(params.payment.channel, 40);
   }
 
   try {
@@ -690,6 +702,10 @@ export async function placeCustomerOrder(params: {
       currency: params.currency,
       exchangeRate,
       chargedTotal,
+      paymentProvider: params.payment?.provider,
+      paymentReference: params.payment?.reference,
+      paymentStatus: params.payment?.status,
+      paymentChannel: params.payment?.channel,
       promoCode: params.promoCode || undefined,
       deliveryOptionId: params.deliveryOptionId,
       deliveryMethod: String(orderDoc.deliveryMethod),
@@ -951,6 +967,16 @@ export async function adminFetchAllOrders(): Promise<Order[]> {
           currency: (data.currency as CurrencyCode) || undefined,
           exchangeRate: typeof data.exchangeRate === 'number' ? data.exchangeRate : undefined,
           chargedTotal: typeof data.chargedTotal === 'number' ? data.chargedTotal : undefined,
+          paymentProvider:
+            data.paymentProvider === 'paystack' ? ('paystack' as const) : undefined,
+          paymentReference: typeof data.paymentReference === 'string' ? data.paymentReference : undefined,
+          paymentStatus:
+            data.paymentStatus === 'paid' ||
+            data.paymentStatus === 'pending' ||
+            data.paymentStatus === 'failed'
+              ? (data.paymentStatus as Order['paymentStatus'])
+              : undefined,
+          paymentChannel: typeof data.paymentChannel === 'string' ? data.paymentChannel : undefined,
           promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
           deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || 'standard',
           deliveryMethod: String(data.deliveryMethod || ''),

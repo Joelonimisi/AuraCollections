@@ -1067,6 +1067,12 @@ export function AdminDashboardScreen() {
                             {o.currency}
                           </span>
                         )}
+                        {o.paymentReference && (
+                          <span className="rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-sm capitalize">
+                            Paystack {o.paymentStatus || 'paid'}
+                            {o.paymentChannel ? ` · ${o.paymentChannel}` : ''}
+                          </span>
+                        )}
                       </div>
                       <p className="text-body-sm text-ink mt-1">
                         {o.customerName} ({o.customerEmail})
@@ -1074,6 +1080,11 @@ export function AdminDashboardScreen() {
                       <p className="text-body-sm text-ink-2">
                         {o.itemsSummary} · {o.addressSummary}
                       </p>
+                      {o.paymentReference && (
+                        <p className="text-label-sm text-ink-2 mt-0.5 tabular-nums">
+                          Paystack Ref: {o.paymentReference}
+                        </p>
+                      )}
                     </div>
                     <span className="font-title text-title-md text-primary tabular-nums shrink-0">
                       {formatOrderChargedAmount(o, currency)}

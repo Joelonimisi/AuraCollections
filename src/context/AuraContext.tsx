@@ -170,7 +170,15 @@ interface AuraContextValue {
   }) => Promise<string | null>;
   setTicketStatus: (ticketId: string, status: SupportTicketStatus) => Promise<void>;
 
-  completeOrder: (shippingForm: Omit<ShippingAddress, 'id'>) => Promise<Order | null>;
+  completeOrder: (
+    shippingForm: Omit<ShippingAddress, 'id'>,
+    payment?: {
+      provider: 'paystack';
+      reference: string;
+      status: 'paid' | 'pending' | 'failed';
+      channel: string;
+    }
+  ) => Promise<Order | null>;
 
   currency: CurrencyCode;
   formatPrice: (usdAmount: number, options?: { decimals?: number }) => string;
@@ -514,6 +522,18 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
               currency: (data.currency as CurrencyCode) || undefined,
               exchangeRate: typeof data.exchangeRate === 'number' ? data.exchangeRate : undefined,
               chargedTotal: typeof data.chargedTotal === 'number' ? data.chargedTotal : undefined,
+              paymentProvider:
+                data.paymentProvider === 'paystack' ? ('paystack' as const) : undefined,
+              paymentReference:
+                typeof data.paymentReference === 'string' ? data.paymentReference : undefined,
+              paymentStatus:
+                data.paymentStatus === 'paid' ||
+                data.paymentStatus === 'pending' ||
+                data.paymentStatus === 'failed'
+                  ? (data.paymentStatus as Order['paymentStatus'])
+                  : undefined,
+              paymentChannel:
+                typeof data.paymentChannel === 'string' ? data.paymentChannel : undefined,
               promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
               deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || 'standard',
               deliveryMethod: String(data.deliveryMethod || ''),
@@ -981,7 +1001,15 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   const currency: CurrencyCode = profile?.currency ?? 'USD';
 
   const completeOrder = useCallback(
-    async (shippingForm: Omit<ShippingAddress, 'id'>): Promise<Order | null> => {
+    async (
+      shippingForm: Omit<ShippingAddress, 'id'>,
+      payment?: {
+        provider: 'paystack';
+        reference: string;
+        status: 'paid' | 'pending' | 'failed';
+        channel: string;
+      }
+    ): Promise<Order | null> => {
       if (!user || !profile) {
         showToast('Please sign in to place your order');
         return null;
@@ -1009,6 +1037,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         eta: selectedDeliveryOption.etaText,
         customerName: shippingForm.fullName,
         addressSummary,
+        payment,
       });
 
       const earnedPoints = Math.max(10, Math.round(cartSubtotal * 0.2));

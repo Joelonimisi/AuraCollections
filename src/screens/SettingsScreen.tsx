@@ -1,5 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthCard } from '../components/AuthCard';
+import {
+  CONSENT_CHANGED_EVENT,
+  CookieConsentState,
+  getCookieConsentSummary,
+  openCookiePreferences,
+  readCookieConsent,
+} from '../components/CookieConsent';
 import { SupportCenterModal } from '../components/SupportCenterModal';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
@@ -37,6 +44,15 @@ export function SettingsScreen() {
   const [instructionsDraft, setInstructionsDraft] = useState('');
   const [nameDraft, setNameDraft] = useState('');
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState<CookieConsentState | null>(() =>
+    readCookieConsent()
+  );
+
+  useEffect(() => {
+    const syncConsent = () => setCookieConsent(readCookieConsent());
+    window.addEventListener(CONSENT_CHANGED_EVENT, syncConsent);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, syncConsent);
+  }, []);
 
   const [newFullName, setNewFullName] = useState('');
   const [newStreet, setNewStreet] = useState('');
@@ -101,6 +117,21 @@ export function SettingsScreen() {
             title="Account & Delivery Settings"
             subtitle="Sign in with Google or email & password to configure currency, notifications, saved addresses, and support preferences."
           />
+          <button
+            type="button"
+            onClick={openCookiePreferences}
+            className="w-full rounded-lg border border-line bg-surface px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface-2 transition-colors cursor-pointer"
+          >
+            <div className="flex flex-col gap-0.5 text-left">
+              <span className="font-title text-title-md text-ink">Cookie Preferences</span>
+              <span className="text-body-sm text-ink-2">
+                {getCookieConsentSummary(cookieConsent)}
+              </span>
+            </div>
+            <span className="material-symbols-outlined text-[20px] text-ink-2" aria-hidden="true">
+              chevron_right
+            </span>
+          </button>
         </main>
       </div>
     );
@@ -431,6 +462,31 @@ export function SettingsScreen() {
                 </div>
               </button>
             </li>
+
+            {matches('Cookie Preferences', 'Manage privacy, personalization, and analytics cookies') && (
+              <li>
+                <button
+                  type="button"
+                  onClick={openCookiePreferences}
+                  className="w-full text-left flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md hover:bg-surface-2 transition-colors duration-state-change cursor-pointer"
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-title text-title-md text-ink">Cookie Preferences</span>
+                    <span className="text-body-sm text-ink-2">
+                      Manage privacy, personalization, and analytics cookies
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-gutter-xs shrink-0">
+                    <span className="font-label text-label-md text-ink-2">
+                      {getCookieConsentSummary(cookieConsent)}
+                    </span>
+                    <span className="material-symbols-outlined text-[20px] text-ink-2" aria-hidden="true">
+                      chevron_right
+                    </span>
+                  </div>
+                </button>
+              </li>
+            )}
 
             {isAdmin && (
               <li>

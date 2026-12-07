@@ -235,4 +235,8 @@ export interface StorageMediaAsset {
   fullPath: string;
   name: string;
   url: string;
+  previewUrl?: string;
+  sizeBytes?: number;
+  width?: number;
+  height?: number;
 }

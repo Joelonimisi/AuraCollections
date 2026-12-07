@@ -1,29 +1,67 @@
 import { Collection, DeliveryOption, Product, PromoCode } from '../types/aura';
 
-const IMG_SILK_SLIP =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0';
-const IMG_GLASS_CARAFE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBAQy6b6PkgLN4B6pskX4tH2hPEsz3WTHgnWnnqC_9BmIPjhhNL4cqERgJzMvHdFNFOQIr8wEVfpQ3dDYDQ04Vc3pj6hIzzEPHvu8B_FMcKIqrirrKhxlGPhwylY-mGVyzQaYt2MGAx6aLtX4Hg-lUhJmfwbyCSwapcjriC7rAKQH0HqAV_54luVzwWSzx_NkZ2kA9CASLq2Zq3lBgUgkK5_Z-hTDWNTGPBCl10dirbDNoPmNtb';
-const IMG_BRASS_LAMP =
-  'https://lh3.googleusercontent.com/aida/ALJJyrCnr7Unc5S8H_du-EEHAfKxzhhNe6MbvyXvcuXGIvqWoRu_PuJhOzjOCTCtFDqFxv5ANsXrZssn592VzyvvMqbcF2ZRTHhHw_749tFxZ70KQOdWScctK7dFnG81QsCnX4tjZtlq55Y09mwr8q9bCQQ05kTGXwEGkeIfR-dhu1hQgrtpBaXjDaobCGcOsYa1hV6zdeyedNjUGzqRmbuekmdCj9WKE7OqPUiHqnbSFCOd4N_rSwU';
-const IMG_CASHMERE_TURTLENECK =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDirC6w6_A2Df_57aSzaiQw_TgPa8mrXinidgaNyEAzUFST7u3B31_x5Ui1ohZxVcDhqqem5HfFwK2d9N7r0tJHg6Hhspt7JApu4MR3bRfytJ91XMU4wzc0PCtUKevaRNS1VaIRMZrj42_JlxmOvIpEGkHysKlq9kEehfG8cIV_ogj3f4G4Q1PR50VMpTfj6WtdnQp1DJjKwfF--f6fRM5Fx5nKiKDP4GgtjCi-q9FP87adzoqbURSCkGyh6fNB';
-const IMG_CERAMIC_VASE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDrd_jTtveN4JhPxZ-dX9oiV50hj8q3D02VuL4dj3bLK0VRZqzSzA2RkTG2nhaVeqosgH43Zwd5-4ftJ5YCK_RvsydNRydI-66qsX8sQrh2OkVAA04Ocl6dTA4hNxbXmbUn3iubwT0OGCvEAO4DARbyhvfIkis0veCl7lV1KUm5FR8qPnu42Bv_DwWSVvM1HIErfKh9EjXqLudsn4-SGbRvfa1Z7_acbicUonmIPLxcqPpw2u8uHw';
-const IMG_LEATHER_TOTE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBQGykoo80_LCdJlD0GCs5razkaT6TrxeSSRvt1Pyff-LDbc5RYRysLuQO6wqWJW5o9jAR3dov1oPrMC8Oa4WuoRW4v8IJQdpAJ67uVAdGO0xetjpG6JITldoSYY7fcUQoGWHYTj1XijKq9T0VTAwIJ-y66Qwdj7RxAPTMVI44eVKbaJjxr3CyMIVyf78b9DDRWtSGAm3WfjspdXE97pgotRnguxH0s9tfdNCDzLs5-HarIoaINTg';
-const IMG_GOLD_HOOPS =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBla8N-EluML7WGKFgWyg_oZXOpWxhumr5bLAliXBXmGA2vUKx8UeQwS9MKVc3pdrFh_3HAh2NzNPJ7BCc2E9E1OKP2Q61epCTYxZ4MKbJpyMM4tndLvNf0kSobAlxmHfKgut2r637nPP6cfDkkw3LjVyThN1tzPCzScDtXYx3ei7LZABB551uTTtCYhW3kyPl0HCK1Hd9dERNzVHoasCB93Tmp7reijEo0UFO-Aiaamd50vQo';
-const IMG_SOY_CANDLE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBbdO_5v1iFVlNQI821XAY9EJ6FogLU4owOcYS8SEfbOEv1IU3bHWx7cEWRud1LjWn-oytz4oBT7oDy9aPx_e2XTuq6JjAN_5Md9xZqmZkW4mpzWTSf7K-uU5BI1NKx2nJtd_vIP2UlVnlpN6374X_QLzTcmPvWWPuZWC3yLVbgFv8vluUdCNRcFBHjJdhVZB_e4UFBblEOIn6WRCLoKPGsCEZUgEaz0sYbJzawJJn-rxm6xGQ';
-const IMG_COLLECTION_WINTER =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDW5URCYLhox8JwUU2aqMClzmHbe0954kLJOpZ0XXUcLpTdmCKgG4Alv_u8AlQk0A5jQOWkvz9AsGBWCWb3b7Q9tmoQvPFIWdEqaFGEx9F6idm5xLB6NBzJuSWE9_1oxEvPEloU5c0SH6CIeFh625OrgeiM8up_29NpBOCEbSpCHDfx7S_YetjuWly3q2Tp5bTGpzX_gGKV_Tzg-9Ba84g2xn-DrAuNXRu84vhiQ-KpWPhD7o4mXqj4vE5g';
-const IMG_COLLECTION_SOHO =
-  'https://lh3.googleusercontent.com/aida/ALJJyrA7lEJbWgzNrCxU78b3ZOaoefMsgMUwYx4z8SuBvgy1dVj6_vWkS7xi1kdbKUmUKEQBVYngusoLWC4LYVnaCiZhSYfZM0QV1v7TmgmXaPkt0FqX8FZVL_tJHEtEzWfR7aMTU1_J64RH_qeXhE1V8ixLjXNBXyUZRZsQqkktSCAxvx8G4PXNHl8zaGYVwo8pOP_IScAOKu_uiQswH9uv3x7GZgvB-4APGrIBa1bg67s3LywGGeCmhXO5IKA';
-const IMG_WOOL_COAT =
-  'https://lh3.googleusercontent.com/aida/ALJJyrB8N2nAPWrkNIRSDzOna1qOPVVu70C10LZGylKEmZLMz46KkP84_9ev9GBwfwaLOvr6R7dxDsIe4GS2hQznNanLSEdX7Ifib-CMiofOFjB19-v5yIBLzTJksOd_wouSQEYnIVj-qmV1UK3lYrbgi3emIale5XbO6XU73eiwJpv2jgqksLlYBXQvdInrtietwJqWeB4hW8RCnSf8v1Vk0p1IHG4ZMNuzS3QWsLFVi41Fwxjb';
-const IMG_SILK_BLOUSE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrCaJ8-G994mFQ6r29z8EKVQIuJCF8aTeKUL8bF83F1pavQCTJx3LSo9Fy41fl0zeg5ZdVw-XMC7yVKIja4dElVy0tTaASEk2p8ZEv94nUhqTFaiqZ1PPg3DHylPJjhqu8wa4soqc8KnmK-C8pjSNDYQmN51MzrnlzgnfWMEDTyYjV8LZ7ff0E2FZtyX7GNZmQrzxNEMwi62coZnGAEMX-iiT6z67nd7EggX_en9vwY2STnfyzQ';
+export const IMG_SILK_SLIP = '/src/assets/images/silk_slip_dress_1796641785788.jpg';
+export const IMG_GLASS_CARAFE = '/src/assets/images/glass_carafe_1796641787510.jpg';
+export const IMG_BRASS_LAMP = '/src/assets/images/brass_lamp_1796641787953.jpg';
+export const IMG_CASHMERE_TURTLENECK = '/src/assets/images/cashmere_turtleneck_1796641787632.jpg';
+export const IMG_CERAMIC_VASE = '/src/assets/images/ceramic_vase_1796641787902.jpg';
+export const IMG_LEATHER_TOTE = '/src/assets/images/leather_tote_1796641789675.jpg';
+export const IMG_GOLD_HOOPS = '/src/assets/images/gold_hoops_1796641804960.jpg';
+export const IMG_SOY_CANDLE = '/src/assets/images/soy_candle_1796641804950.jpg';
+export const IMG_COLLECTION_WINTER = '/src/assets/images/winter_minimalist_1796641805233.jpg';
+export const IMG_COLLECTION_SOHO = '/src/assets/images/soho_loft_1796641806836.jpg';
+export const IMG_WOOL_COAT = '/src/assets/images/wool_coat_1796641807637.jpg';
+export const IMG_SILK_BLOUSE = '/src/assets/images/silk_blouse_1796641807152.jpg';
+
+const LEGACY_AIDA_PREFIX_MAP: Array<[string, string]> = [
+  ['ALJJyrDXPPiM', IMG_SILK_SLIP],
+  ['ALJJyrBAQy6b', IMG_GLASS_CARAFE],
+  ['ALJJyrCnr7Un', IMG_BRASS_LAMP],
+  ['ALJJyrDirC6w', IMG_CASHMERE_TURTLENECK],
+  ['ALJJyrDrd_jT', IMG_CERAMIC_VASE],
+  ['ALJJyrBQGyko', IMG_LEATHER_TOTE],
+  ['ALJJyrBla8N-', IMG_GOLD_HOOPS],
+  ['ALJJyrBbdO_5', IMG_SOY_CANDLE],
+  ['ALJJyrDW5URC', IMG_COLLECTION_WINTER],
+  ['ALJJyrA7lEJb', IMG_COLLECTION_SOHO],
+  ['ALJJyrB8N2nA', IMG_WOOL_COAT],
+  ['ALJJyrCaJ8-G', IMG_SILK_BLOUSE],
+];
+
+const KEYWORD_IMAGE_MAP: Array<[RegExp, string]> = [
+  [/slip|dress/i, IMG_SILK_SLIP],
+  [/carafe|glass/i, IMG_GLASS_CARAFE],
+  [/lamp|brass/i, IMG_BRASS_LAMP],
+  [/cashmere|turtleneck|sweater/i, IMG_CASHMERE_TURTLENECK],
+  [/vase|ceramic/i, IMG_CERAMIC_VASE],
+  [/tote|leather/i, IMG_LEATHER_TOTE],
+  [/hoop|gold|earring/i, IMG_GOLD_HOOPS],
+  [/candle|soy/i, IMG_SOY_CANDLE],
+  [/winter minimalist/i, IMG_COLLECTION_WINTER],
+  [/soho loft/i, IMG_COLLECTION_SOHO],
+  [/coat|wool/i, IMG_WOOL_COAT],
+  [/blouse/i, IMG_SILK_BLOUSE],
+];
+
+/**
+ * Ensures legacy session-bound Stitch/AIDA image URLs already stored in Firestore
+ * automatically resolve to the local static assets so images work on all devices.
+ */
+export function resolveCatalogImageUrl(src: string | undefined, hint?: string): string {
+  const trimmed = (src || '').trim();
+  if (trimmed && !trimmed.includes('lh3.googleusercontent.com/aida/')) {
+    return trimmed;
+  }
+  for (const [token, asset] of LEGACY_AIDA_PREFIX_MAP) {
+    if (trimmed.includes(token)) return asset;
+  }
+  if (hint) {
+    for (const [re, asset] of KEYWORD_IMAGE_MAP) {
+      if (re.test(hint)) return asset;
+    }
+  }
+  return trimmed || IMG_SILK_SLIP;
+}
 
 export const DELIVERY_OPTIONS: DeliveryOption[] = [
   {

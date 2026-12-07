@@ -301,12 +301,32 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ticketId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Optimized WebP/JPEG catalog image stored in Firestore without requiring Firebase Storage Blaze plan.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg", "image/png"] },
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 800000 },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "sizeBytes": { "type": "integer" },
+        "uploadedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "mimeType", "dataUrl", "width", "height", "sizeBytes", "uploadedBy", "createdAt"]
     }
   },
   "firestore": {
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "Storefront product catalog managed by admins."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Optimized catalog images stored on the free Firestore Spark plan."
     },
     "/products/{productId}/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/ProductReview" },

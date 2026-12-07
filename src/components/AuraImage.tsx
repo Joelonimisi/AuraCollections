@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { resolveCatalogImageUrl } from '../data/catalog';
 
 interface AuraImageProps {
   src: string;
@@ -7,9 +8,14 @@ interface AuraImageProps {
 }
 
 export function AuraImage({ src, alt, className = '' }: AuraImageProps) {
+  const resolvedSrc = resolveCatalogImageUrl(src, alt);
   const [failed, setFailed] = useState(false);
 
-  if (failed || !src) {
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedSrc]);
+
+  if (failed || !resolvedSrc) {
     return (
       <div
         role="img"
@@ -24,11 +30,16 @@ export function AuraImage({ src, alt, className = '' }: AuraImageProps) {
     );
   }
 
+  const isExternalHttp =
+    resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://');
+
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
-      referrerPolicy="no-referrer"
+      loading="lazy"
+      decoding="async"
+      referrerPolicy={isExternalHttp ? 'no-referrer' : undefined}
       onError={() => setFailed(true)}
       className={className}
     />

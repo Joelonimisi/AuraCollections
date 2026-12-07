@@ -441,10 +441,10 @@ export function SettingsScreen() {
                 >
                   <div className="flex flex-col gap-0.5">
                     <span className="font-title text-title-md text-primary">
-                      Admin Dashboard &amp; Cloud Storage
+                      Admin Dashboard &amp; Media Library
                     </span>
                     <span className="text-body-sm text-ink-2">
-                      Catalog CRUD, Cloud Storage media, fulfillment, users, and support desk
+                      Catalog CRUD, Media Library assets, fulfillment, users, and support desk
                     </span>
                   </div>
                   <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">

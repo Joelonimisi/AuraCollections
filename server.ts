@@ -10,11 +10,29 @@ import {
   verifyFirebaseCaller,
   verifyPaystackTransaction,
 } from './api/_lib/paystack.ts';
+import { fetchMediaAssetBinary } from './api/_lib/media.ts';
 
 async function startServer() {
   const app = express();
   app.set('trust proxy', true);
   app.use(express.json({ limit: '64kb' }));
+
+  app.get('/api/media', async (req, res) => {
+    try {
+      const id = typeof req.query.id === 'string' ? req.query.id : '';
+      const media = await fetchMediaAssetBinary(id);
+      if (!media) {
+        res.status(404).json({ error: 'Image asset not found' });
+        return;
+      }
+      res.setHeader('Content-Type', media.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, immutable');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(media.buffer);
+    } catch {
+      res.status(500).json({ error: 'Unable to load image asset' });
+    }
+  });
 
   app.get('/api/paystack/config', (_req, res) => {
     res.status(200).json(getPaystackPublicStatus());

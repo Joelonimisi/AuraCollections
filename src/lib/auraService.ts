@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import {
+  resolveCatalogImageUrl,
   STARTER_COLLECTIONS,
   STARTER_PRODUCTS,
   STARTER_PROMO_CODES,
@@ -133,10 +134,14 @@ export async function fetchProducts(): Promise<Product[]> {
   const path = 'products';
   try {
     const snap = await getDocs(query(collection(db, path), limit(50)));
-    return snap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<Product, 'id'>),
-    }));
+    return snap.docs.map((d) => {
+      const data = d.data() as Omit<Product, 'id'>;
+      return {
+        id: d.id,
+        ...data,
+        image: resolveCatalogImageUrl(data.image, data.title || d.id),
+      };
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -146,10 +151,14 @@ export async function fetchCollections(): Promise<Collection[]> {
   const path = 'collections';
   try {
     const snap = await getDocs(query(collection(db, path), limit(30)));
-    return snap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<Collection, 'id'>),
-    }));
+    return snap.docs.map((d) => {
+      const data = d.data() as Omit<Collection, 'id'>;
+      return {
+        id: d.id,
+        ...data,
+        image: resolveCatalogImageUrl(data.image, data.title || d.id),
+      };
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }

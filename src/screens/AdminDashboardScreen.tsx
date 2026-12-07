@@ -18,6 +18,7 @@ import {
   slugifyId,
   updateSupportTicketStatus,
 } from '../lib/auraService';
+import { IMG_SILK_SLIP } from '../data/catalog';
 import {
   deleteCatalogImage,
   listCatalogImages,
@@ -48,8 +49,7 @@ const CATEGORIES: ProductCategory[] = [
   'Fragrance',
 ];
 
-const DEFAULT_FALLBACK_IMAGE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDXPPiM2VDmPEi-g7dwWNGACtgGp6is0PK18c5kvrxAA5kFI_DqL7gErRVp_R8J_DLNzM61ZxPj8C1WuJ8t8JYMR6kTqei6YhDbVmMcmPtyjr_ivAeO22iLIXxPbJVgnjvhgyryXWG4LujFnRmMsDF1pSHZ91h38urnsp0ZTgZiuXd_NC8i8JQUmRJ7PjfVVfHd-CdxwdrJCMNpvxp7cfomov25Bovd93335jNrhL7-qLhv-TUtTi78lr0';
+const DEFAULT_FALLBACK_IMAGE = IMG_SILK_SLIP;
 
 export function AdminDashboardScreen() {
   const {
@@ -124,7 +124,7 @@ export function AdminDashboardScreen() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Unable to load Firebase Cloud Storage assets. Verify Storage is enabled in Firebase Console.';
+          : 'Unable to load Media Library assets.';
       setStorageError(msg);
     }
   }, []);
@@ -190,9 +190,9 @@ export function AdminDashboardScreen() {
       const asset = await uploadCatalogImage(file, (pct) => setUploadProgress(pct));
       setStorageAssets((prev) => [asset, ...prev]);
       setImage(asset.url);
-      showToast(`Uploaded ${file.name} to Cloud Storage`);
+      showToast(`Uploaded ${file.name} to Aura Media Library`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Cloud Storage upload failed.';
+      const msg = err instanceof Error ? err.message : 'Media upload failed.';
       setStorageError(msg);
       showToast(msg);
     } finally {
@@ -448,7 +448,7 @@ export function AdminDashboardScreen() {
               Aura Operations Control
             </span>
             <h2 className="font-headline text-headline-lg text-on-inverse">
-              Storefront &amp; Cloud Storage Command
+              Storefront &amp; Media Library Command
             </h2>
             <p className="text-body-sm text-on-inverse/80">
               Signed in as {user?.email} · Live catalog, fulfillment &amp; media bucket
@@ -481,7 +481,7 @@ export function AdminDashboardScreen() {
             [
               { id: 'overview', label: 'Overview', icon: 'dashboard' },
               { id: 'catalog', label: `Catalog (${products.length})`, icon: 'inventory_2' },
-              { id: 'storage', label: `Cloud Storage (${storageAssets.length})`, icon: 'cloud_upload' },
+              { id: 'storage', label: `Media Library (${storageAssets.length})`, icon: 'photo_library' },
               { id: 'orders', label: `Orders (${allOrders.length})`, icon: 'local_shipping' },
               { id: 'customers', label: `Customers (${allUsers.length})`, icon: 'group' },
               { id: 'support', label: `Support (${openTicketsCount})`, icon: 'support_agent' },
@@ -729,7 +729,7 @@ export function AdminDashboardScreen() {
                       onClick={() => setShowMediaPicker((v) => !v)}
                       className="font-label text-label-sm text-primary hover:underline cursor-pointer"
                     >
-                      {showMediaPicker ? 'Hide Cloud Storage Picker' : 'Pick from Cloud Storage'}
+                      {showMediaPicker ? 'Hide Media Picker' : 'Pick from Media Library'}
                     </button>
                     <span className="text-ink-2">·</span>
                     <button
@@ -748,8 +748,8 @@ export function AdminDashboardScreen() {
                     className="w-12 h-12 rounded-md object-cover border border-line bg-surface-2 shrink-0"
                   />
                   <input
-                    type="url"
-                    placeholder="https://..."
+                    type="text"
+                    placeholder="/api/media?id=... or https://..."
                     value={image}
                     onChange={(e) => setImage(e.target.value)}
                     className="flex-1 rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
@@ -760,12 +760,12 @@ export function AdminDashboardScreen() {
                 {showMediaPicker && (
                   <div className="mt-gutter-xs rounded-md border border-line bg-surface-2 p-gutter-md flex flex-col gap-gutter-sm">
                     <span className="font-label text-label-sm text-ink">
-                      Cloud Storage Catalog Assets ({storageAssets.length})
+                      Aura Media Library Assets ({storageAssets.length})
                     </span>
                     {storageAssets.length === 0 ? (
                       <p className="text-body-sm text-ink-2">
-                        No uploaded assets found in <code>catalog-images/</code> yet. Upload an
-                        image in the Cloud Storage tab.
+                        No uploaded assets in your Media Library yet. Upload an image in the Media
+                        Library tab (free on Firebase Spark plan) or paste any image URL above.
                       </p>
                     ) : (
                       <div className="grid grid-cols-3 sm:grid-cols-6 gap-gutter-sm">
@@ -785,7 +785,7 @@ export function AdminDashboardScreen() {
                             }`}
                           >
                             <AuraImage
-                              src={asset.url}
+                              src={asset.previewUrl || asset.url}
                               alt={asset.name}
                               className="w-full h-16 object-cover rounded-sm"
                             />
@@ -889,18 +889,19 @@ export function AdminDashboardScreen() {
           </div>
         )}
 
-        {/* 3. CLOUD STORAGE MEDIA TAB */}
+        {/* 3. FREE MEDIA LIBRARY TAB */}
         {tab === 'storage' && (
           <div className="flex flex-col gap-gutter-lg">
             <div className="rounded-lg border border-line bg-surface p-gutter-xl flex flex-col gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-gutter-md">
                 <div>
                   <h3 className="font-headline text-headline-md text-ink">
-                    Cloud Storage Media Library
+                    Aura Media Library (Free Spark Plan)
                   </h3>
                   <p className="text-body-sm text-ink-2">
-                    Upload high-resolution product images directly to{' '}
-                    <code>catalog-images/</code> in your Firebase Cloud Storage bucket (max 5 MB).
+                    Uploads are automatically compressed to crisp WebP and saved directly in
+                    Firestore — no paid Firebase Storage upgrade required. You can also paste any
+                    free Cloudinary or ImgBB URL in the Catalog tab.
                   </p>
                 </div>
                 <div className="flex items-center gap-gutter-sm">
@@ -930,7 +931,7 @@ export function AdminDashboardScreen() {
               {uploadProgress !== null && (
                 <div className="flex flex-col gap-1">
                   <div className="flex justify-between text-label-sm font-label text-primary">
-                    <span>Uploading to Cloud Storage...</span>
+                    <span>Optimizing &amp; saving image...</span>
                     <span className="tabular-nums">{uploadProgress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
@@ -944,11 +945,7 @@ export function AdminDashboardScreen() {
 
               {storageError && (
                 <div className="rounded-md bg-danger/10 border border-danger/30 p-gutter-md text-body-sm text-danger">
-                  <p className="font-label">Cloud Storage Notice: {storageError}</p>
-                  <p className="text-ink-2 mt-1">
-                    Make sure Firebase Storage is activated in Firebase Console for this project and{' '}
-                    <code>storage.rules</code> is published.
-                  </p>
+                  <p className="font-label">Media Library Notice: {storageError}</p>
                 </div>
               )}
             </div>
@@ -958,10 +955,11 @@ export function AdminDashboardScreen() {
                 <span className="material-symbols-outlined text-[32px] text-ink-2" aria-hidden="true">
                   photo_library
                 </span>
-                <p className="font-title text-title-md text-ink">No images stored yet</p>
+                <p className="font-title text-title-md text-ink">No uploaded images yet</p>
                 <p className="text-body-sm text-ink-2 max-w-md">
-                  Upload your product photography above to host images on Firebase Cloud Storage and
-                  attach them directly to catalog products.
+                  Upload your product photography above to optimize and store it on your free
+                  Firestore plan, or click &ldquo;Restore Starter Catalog&rdquo; in Overview to use
+                  the built-in studio images.
                 </p>
               </div>
             ) : (
@@ -972,14 +970,22 @@ export function AdminDashboardScreen() {
                     className="rounded-lg border border-line bg-surface overflow-hidden flex flex-col"
                   >
                     <AuraImage
-                      src={asset.url}
+                      src={asset.previewUrl || asset.url}
                       alt={asset.name}
                       className="w-full h-44 object-cover bg-surface-2"
                     />
                     <div className="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
-                      <p className="font-label text-label-sm text-ink truncate" title={asset.name}>
-                        {asset.name}
-                      </p>
+                      <div>
+                        <p className="font-label text-label-sm text-ink truncate" title={asset.name}>
+                          {asset.name}
+                        </p>
+                        {asset.sizeBytes && (
+                          <p className="text-label-sm text-ink-2 tabular-nums">
+                            {Math.round(asset.sizeBytes / 1024)} KB
+                            {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ''}
+                          </p>
+                        )}
+                      </div>
                       <div className="flex flex-wrap items-center gap-gutter-xs">
                         <button
                           type="button"
@@ -997,14 +1003,14 @@ export function AdminDashboardScreen() {
                           onClick={async () => {
                             try {
                               await navigator.clipboard?.writeText(asset.url);
-                              showToast('Image URL copied');
+                              showToast('Image path copied');
                             } catch {
                               showToast('Copy failed');
                             }
                           }}
                           className="rounded-full bg-surface-2 text-ink px-gutter-md py-1 font-label text-label-sm hover:bg-line cursor-pointer"
                         >
-                          Copy URL
+                          Copy Path
                         </button>
                         <button
                           type="button"

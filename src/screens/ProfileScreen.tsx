@@ -485,10 +485,10 @@ export function ProfileScreen() {
                 >
                   <div className="flex flex-col gap-0.5">
                     <span className="font-title text-title-md text-primary">
-                      Admin Dashboard &amp; Cloud Storage
+                      Admin Dashboard &amp; Media Library
                     </span>
                     <span className="text-body-sm text-ink-2">
-                      Manage inventory, Cloud Storage media, orders, users, and support desk
+                      Manage inventory, Media Library assets, orders, users, and support desk
                     </span>
                   </div>
                   <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">

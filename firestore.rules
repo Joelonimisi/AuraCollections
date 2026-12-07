@@ -296,6 +296,25 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+        'name', 'mimeType', 'dataUrl', 'width', 'height', 'sizeBytes', 'uploadedBy', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'mimeType', 'dataUrl', 'width', 'height', 'sizeBytes', 'uploadedBy', 'createdAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.mimeType in ['image/webp', 'image/jpeg', 'image/png']
+      && data.dataUrl is string
+      && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 800000
+      && data.dataUrl.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$')
+      && data.width is int && data.width >= 1 && data.width <= 4096
+      && data.height is int && data.height >= 1 && data.height <= 4096
+      && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 650000
+      && isValidId(data.uploadedBy)
+      && data.createdAt is timestamp;
+    }
+
     function parentTicket(ticketId) {
       return get(/databases/$(database)/documents/supportTickets/$(ticketId)).data;
     }
@@ -348,6 +367,16 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isValidId(codeId) && isAdmin() && isValidPromoCode(incoming());
       allow delete: if isValidId(codeId) && isAdmin();
+    }
+
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if isAdmin();
+      allow create: if isValidId(assetId) && isAdmin()
+        && isValidMediaAsset(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(assetId) && isAdmin();
     }
 
     // ---------------------------------------------------------

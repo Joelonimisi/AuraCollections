@@ -12,6 +12,7 @@
           "enum": ["Ready-to-Wear", "Leather Goods", "Footwear", "Cashmere", "Jewelry", "Home Decor", "Fragrance"]
         },
         "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
         "stockCount": { "type": "integer" },
         "ratingAvg": { "type": "number" },
         "reviewsCount": { "type": "integer" },
@@ -152,6 +153,12 @@
         "kind": { "type": "string", "enum": ["order", "promo", "support", "system"] },
         "read": { "type": "boolean" },
         "orderId": { "type": "string", "maxLength": 128 },
+        "targetScreen": {
+          "type": "string",
+          "enum": ["discover", "shop", "product", "cart", "checkout", "profile", "settings"]
+        },
+        "targetProductId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetCategory": { "type": "string", "maxLength": 40 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "body", "kind", "read", "createdAt"]

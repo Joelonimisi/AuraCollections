@@ -59,7 +59,7 @@ service cloud.firestore {
         'specs', 'craftsmanshipSummary', 'craftsmanshipHighlights', 'updatedAt'
       ])
       && data.keys().hasOnly([
-        'title', 'subtitle', 'category', 'price', 'stockCount',
+        'title', 'subtitle', 'category', 'price', 'compareAtPrice', 'stockCount',
         'ratingAvg', 'reviewsCount', 'wishlistCount', 'badge', 'badgeVariant',
         'image', 'sizeOptions', 'colorOptions', 'defaultSize', 'defaultColor',
         'shippingNote', 'discoverTags', 'collectionIds',
@@ -70,6 +70,7 @@ service cloud.firestore {
       && data.subtitle is string && data.subtitle.size() <= 200
       && data.category in ['Ready-to-Wear', 'Leather Goods', 'Footwear', 'Cashmere', 'Jewelry', 'Home Decor', 'Fragrance']
       && data.price is number && data.price > 0 && data.price <= 100000
+      && (!('compareAtPrice' in data) || (data.compareAtPrice is number && data.compareAtPrice > data.price && data.compareAtPrice <= 200000))
       && data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 100000
       && data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5
       && data.reviewsCount is int && data.reviewsCount >= 0
@@ -165,12 +166,18 @@ service cloud.firestore {
 
     function isValidNotification(data) {
       return data.keys().hasAll(['title', 'body', 'kind', 'read', 'createdAt'])
-        && data.keys().hasOnly(['title', 'body', 'kind', 'read', 'orderId', 'createdAt'])
+        && data.keys().hasOnly([
+          'title', 'body', 'kind', 'read', 'orderId',
+          'targetScreen', 'targetProductId', 'targetCategory', 'createdAt'
+        ])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 400
         && data.kind in ['order', 'promo', 'support', 'system']
         && data.read is bool
         && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128))
+        && (!('targetScreen' in data) || data.targetScreen in ['discover', 'shop', 'product', 'cart', 'checkout', 'profile', 'settings'])
+        && (!('targetProductId' in data) || isValidId(data.targetProductId))
+        && (!('targetCategory' in data) || (data.targetCategory is string && data.targetCategory.size() >= 1 && data.targetCategory.size() <= 40))
         && data.createdAt is timestamp;
     }
 

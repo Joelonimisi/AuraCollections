@@ -8,6 +8,8 @@ export type ScreenName =
   | 'settings'
   | 'admin';
 
+export type NotificationTargetScreen = Exclude<ScreenName, 'admin'>;
+
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'NGN';
 
 export type ProductCategory =
@@ -33,6 +35,7 @@ export interface Product {
   subtitle: string;
   category: ProductCategory;
   price: number;
+  compareAtPrice?: number;
   stockCount: number;
   ratingAvg: number;
   reviewsCount: number;
@@ -162,6 +165,9 @@ export interface UserNotification {
   kind: 'order' | 'promo' | 'support' | 'system';
   read: boolean;
   orderId?: string;
+  targetScreen?: NotificationTargetScreen;
+  targetProductId?: string;
+  targetCategory?: string;
   createdAtMs: number;
 }
 

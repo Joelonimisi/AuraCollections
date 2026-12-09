@@ -151,6 +151,15 @@ export function ProductDetailsScreen() {
       : activeProduct.ratingAvg;
   const displayReviewsCount = Math.max(activeProduct.reviewsCount, reviews.length);
   const outOfStock = activeProduct.stockCount <= 0;
+  const hasDiscount = Boolean(
+    activeProduct.compareAtPrice && activeProduct.compareAtPrice > activeProduct.price
+  );
+  const discountPct = hasDiscount
+    ? Math.round(
+        ((activeProduct.compareAtPrice! - activeProduct.price) / activeProduct.compareAtPrice!) *
+          100
+      )
+    : 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -216,6 +225,23 @@ export function ProductDetailsScreen() {
             >
               {activeProduct.title}
             </h1>
+            <div className="flex flex-wrap items-baseline gap-gutter-sm">
+              <span className="font-headline text-headline-md text-ink tabular-nums">
+                {formatPrice(activeProduct.price)}
+              </span>
+              {hasDiscount && activeProduct.compareAtPrice && (
+                <>
+                  <span className="font-title text-title-md text-ink-2 line-through tabular-nums">
+                    {formatPrice(activeProduct.compareAtPrice)}
+                  </span>
+                  {discountPct > 0 && (
+                    <span className="rounded-full bg-primary-soft text-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
+                      Save {discountPct}%
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
             <p className={`text-body-md ${outOfStock ? 'text-danger font-label' : 'text-ink-2'}`}>
               {outOfStock
                 ? 'Out of stock · New restock coming soon'
@@ -295,9 +321,16 @@ export function ProductDetailsScreen() {
                   </div>
                   <div className="p-gutter-md flex items-center justify-between gap-gutter-sm w-full">
                     <h3 className="font-title text-title-md text-ink truncate">{item.title}</h3>
-                    <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                      {formatPrice(item.price, { decimals: 0 })}
-                    </span>
+                    <div className="flex items-baseline gap-1.5 shrink-0">
+                      <span className="font-label text-label-lg text-ink tabular-nums">
+                        {formatPrice(item.price, { decimals: 0 })}
+                      </span>
+                      {item.compareAtPrice && item.compareAtPrice > item.price && (
+                        <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                          {formatPrice(item.compareAtPrice, { decimals: 0 })}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               ))}
@@ -514,9 +547,16 @@ export function ProductDetailsScreen() {
         <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
           <div className="flex items-center justify-between sm:block">
             <span className="text-body-sm text-ink-2 sm:hidden">Price</span>
-            <span className="font-title text-title-lg text-ink tabular-nums">
-              {formatPrice(activeProduct.price)}
-            </span>
+            <div className="flex items-baseline gap-2">
+              <span className="font-title text-title-lg text-ink tabular-nums">
+                {formatPrice(activeProduct.price)}
+              </span>
+              {hasDiscount && activeProduct.compareAtPrice && (
+                <span className="text-body-md text-ink-2 line-through tabular-nums">
+                  {formatPrice(activeProduct.compareAtPrice)}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-gutter-sm">
             <button

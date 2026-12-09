@@ -782,16 +782,29 @@ export function CheckoutScreen() {
           )}
 
           <ul className="flex flex-col gap-gutter-sm border-b border-line pb-gutter-md">
-            {cart.map((item) => (
-              <li key={item.productId} className="flex items-center justify-between gap-gutter-md">
-                <span className="text-body-sm text-ink-2">
-                  {item.title} · Qty {item.quantity} · {item.variantSummary}
-                </span>
-                <span className="font-label text-label-md text-ink tabular-nums shrink-0">
-                  {formatPrice(item.price * item.quantity)}
-                </span>
-              </li>
-            ))}
+            {cart.map((item) => {
+              const live = products.find((p) => p.id === item.productId);
+              const hasDiscount = Boolean(
+                live?.compareAtPrice && live.compareAtPrice > item.price
+              );
+              return (
+                <li key={item.productId} className="flex items-center justify-between gap-gutter-md">
+                  <span className="text-body-sm text-ink-2">
+                    {item.title} · Qty {item.quantity} · {item.variantSummary}
+                  </span>
+                  <div className="flex items-baseline gap-1.5 shrink-0">
+                    <span className="font-label text-label-md text-ink tabular-nums">
+                      {formatPrice(item.price * item.quantity)}
+                    </span>
+                    {hasDiscount && live?.compareAtPrice && (
+                      <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                        {formatPrice(live.compareAtPrice * item.quantity)}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
 
           <dl className="flex flex-col gap-gutter-sm">

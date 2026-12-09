@@ -241,6 +241,7 @@ export function TopAppBar({
                         title: 'Aura Drop Dispatch',
                         body: 'Live order and daily drop alerts are synced to your device.',
                         kind: 'system',
+                        targetScreen: 'shop',
                       })
                     }
                     className="rounded-full bg-primary-soft text-primary px-gutter-md py-1 font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
@@ -278,43 +279,93 @@ export function TopAppBar({
               </div>
             ) : (
               <ul className="flex flex-col gap-gutter-sm">
-                {notifications.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!n.read) await markNotificationRead(n.id);
-                        if (n.orderId) {
+                {notifications.map((n) => {
+                  const destinationLabel = n.targetProductId
+                    ? 'View Product'
+                    : n.targetScreen === 'shop'
+                      ? n.targetCategory
+                        ? `Shop ${n.targetCategory}`
+                        : 'Browse Shop'
+                      : n.targetScreen === 'discover'
+                        ? 'Explore Discover'
+                        : n.targetScreen === 'cart'
+                          ? 'Open Bag'
+                          : n.targetScreen === 'checkout'
+                            ? 'Go to Checkout'
+                            : n.targetScreen === 'settings'
+                              ? 'Open Settings'
+                              : n.targetScreen === 'profile' ||
+                                  n.orderId ||
+                                  n.kind === 'order' ||
+                                  n.kind === 'support'
+                                ? 'View Orders & Support'
+                                : n.kind === 'promo'
+                                  ? 'Browse Shop'
+                                  : 'Open Discover';
+
+                  return (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!n.read) await markNotificationRead(n.id);
                           setShowNotifPanel(false);
-                          navigateTo('profile');
-                        }
-                      }}
-                      className={`w-full text-left rounded-lg border p-gutter-md transition-colors cursor-pointer flex items-start justify-between gap-gutter-sm ${
-                        n.read
-                          ? 'bg-surface border-line opacity-80'
-                          : 'bg-primary-soft/35 border-primary/40'
-                      }`}
-                    >
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <div className="flex items-center gap-gutter-xs">
-                          {!n.read && (
-                            <span
-                              className="w-2 h-2 rounded-full bg-primary shrink-0"
-                              aria-label="Unread"
-                            />
-                          )}
-                          <span className="font-title text-title-md text-ink truncate">
-                            {n.title}
-                          </span>
+                          if (n.targetProductId) {
+                            navigateTo('product', { productId: n.targetProductId });
+                          } else if (n.targetScreen === 'shop') {
+                            navigateTo('shop', {
+                              category: n.targetCategory || 'All Items',
+                              collectionId: null,
+                            });
+                          } else if (n.targetScreen) {
+                            navigateTo(n.targetScreen);
+                          } else if (n.orderId || n.kind === 'order' || n.kind === 'support') {
+                            navigateTo('profile');
+                          } else if (n.kind === 'promo') {
+                            navigateTo('shop', { category: 'All Items', collectionId: null });
+                          } else {
+                            navigateTo('discover');
+                          }
+                        }}
+                        className={`w-full text-left rounded-lg border p-gutter-md transition-colors hover:border-primary cursor-pointer flex items-center justify-between gap-gutter-sm ${
+                          n.read
+                            ? 'bg-surface border-line opacity-85 hover:opacity-100'
+                            : 'bg-primary-soft/35 border-primary/40'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-gutter-xs">
+                            {!n.read && (
+                              <span
+                                className="w-2 h-2 rounded-full bg-primary shrink-0"
+                                aria-label="Unread"
+                              />
+                            )}
+                            <span className="font-title text-title-md text-ink truncate">
+                              {n.title}
+                            </span>
+                          </div>
+                          <p className="text-body-sm text-ink-2">{n.body}</p>
+                          <div className="flex flex-wrap items-center gap-gutter-xs pt-0.5">
+                            <span className="text-label-sm text-ink-2">
+                              {new Date(n.createdAtMs).toLocaleString()}
+                            </span>
+                            <span className="text-ink-2">·</span>
+                            <span className="font-label text-label-sm text-primary">
+                              {destinationLabel}
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-body-sm text-ink-2">{n.body}</p>
-                        <span className="text-label-sm text-ink-2">
-                          {new Date(n.createdAtMs).toLocaleString()}
+                        <span
+                          className="material-symbols-outlined text-[18px] text-primary shrink-0"
+                          aria-hidden="true"
+                        >
+                          chevron_right
                         </span>
-                      </div>
-                    </button>
-                  </li>
-                ))}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

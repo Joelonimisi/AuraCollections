@@ -27,6 +27,7 @@ import {
   UploadFramingMode,
 } from '../lib/storageService';
 import {
+  NotificationTargetScreen,
   Order,
   OrderStatus,
   Product,
@@ -36,6 +37,7 @@ import {
   SupportMessage,
   SupportTicket,
   SupportTicketStatus,
+  UserNotification,
   UserProfileDoc,
 } from '../types/aura';
 
@@ -87,6 +89,7 @@ export function AdminDashboardScreen() {
   const [subtitle, setSubtitle] = useState('');
   const [category, setCategory] = useState<ProductCategory>('Ready-to-Wear');
   const [price, setPrice] = useState('240');
+  const [compareAtPrice, setCompareAtPrice] = useState('');
   const [stockCount, setStockCount] = useState('12');
   const [badge, setBadge] = useState('New');
   const [image, setImage] = useState(DEFAULT_FALLBACK_IMAGE);
@@ -109,6 +112,10 @@ export function AdminDashboardScreen() {
 
   // Customer alert composer
   const [alertTargetUid, setAlertTargetUid] = useState<string>('all');
+  const [alertKind, setAlertKind] = useState<UserNotification['kind']>('promo');
+  const [alertTargetScreen, setAlertTargetScreen] = useState<NotificationTargetScreen>('shop');
+  const [alertTargetProductId, setAlertTargetProductId] = useState<string>('');
+  const [alertTargetCategory, setAlertTargetCategory] = useState<string>('All Items');
   const [alertTitle, setAlertTitle] = useState('');
   const [alertBody, setAlertBody] = useState('');
 
@@ -231,6 +238,7 @@ export function AdminDashboardScreen() {
     setSubtitle(p.subtitle);
     setCategory(p.category);
     setPrice(String(p.price));
+    setCompareAtPrice(p.compareAtPrice && p.compareAtPrice > p.price ? String(p.compareAtPrice) : '');
     setStockCount(String(p.stockCount));
     setBadge(p.badge || '');
     setImage(p.image);
@@ -248,6 +256,7 @@ export function AdminDashboardScreen() {
     setTitle('');
     setSubtitle('');
     setPrice('240');
+    setCompareAtPrice('');
     setStockCount('12');
     setBadge('New');
     setMaterial('100% Organic Silk');
@@ -261,6 +270,17 @@ export function AdminDashboardScreen() {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !image.trim()) return;
+    const parsedPrice = Math.max(1, Number(price) || 100);
+    const trimmedCompare = compareAtPrice.trim();
+    const parsedCompare = trimmedCompare ? Number(trimmedCompare) : undefined;
+    if (
+      parsedCompare !== undefined &&
+      (!Number.isFinite(parsedCompare) || parsedCompare <= parsedPrice)
+    ) {
+      showToast('Former price before discount must be greater than selling price');
+      return;
+    }
+
     setBusy(true);
     try {
       const existing = products.find((p) => p.id === editingId);
@@ -270,7 +290,8 @@ export function AdminDashboardScreen() {
         title: title.trim(),
         subtitle: subtitle.trim() || `${category} · In Stock`,
         category,
-        price: Math.max(1, Number(price) || 100),
+        price: parsedPrice,
+        compareAtPrice: parsedCompare,
         stockCount: Math.max(0, Math.round(Number(stockCount) || 0)),
         ratingAvg: existing?.ratingAvg ?? 5.0,
         reviewsCount: existing?.reviewsCount ?? 0,
@@ -347,11 +368,23 @@ export function AdminDashboardScreen() {
         alertTargetUid === 'all'
           ? allUsers
           : allUsers.filter((u) => u.uid === alertTargetUid);
+      const chosenProductId =
+        alertTargetScreen === 'product'
+          ? alertTargetProductId || products[0]?.id || undefined
+          : undefined;
+      const chosenCategory =
+        alertTargetScreen === 'shop' && alertTargetCategory !== 'All Items'
+          ? alertTargetCategory
+          : undefined;
+
       for (const target of targets) {
         await createUserNotification(target.uid, {
           title: alertTitle.trim(),
           body: alertBody.trim(),
-          kind: 'promo',
+          kind: alertKind,
+          targetScreen: alertTargetScreen,
+          targetProductId: chosenProductId,
+          targetCategory: chosenCategory,
         });
       }
       setAlertTitle('');
@@ -387,6 +420,8 @@ export function AdminDashboardScreen() {
           title: `Concierge reply on ${selectedTicket.id}`,
           body: adminReply.trim().slice(0, 160),
           kind: 'support',
+          targetScreen: 'profile',
+          orderId: selectedTicket.orderId,
         });
       }
       setAdminReply('');
@@ -718,7 +753,7 @@ export function AdminDashboardScreen() {
 
               <label className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-ink-2">
-                  Base Price in USD (≈ {formatPrice(Number(price) || 0)})
+                  Selling Price in USD (≈ {formatPrice(Number(price) || 0)})
                 </span>
                 <input
                   type="number"
@@ -729,6 +764,39 @@ export function AdminDashboardScreen() {
                   className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink tabular-nums"
                   required
                 />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-2">
+                  Former Price Before Discount (USD · Optional)
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  placeholder="Leave blank if not on discount"
+                  value={compareAtPrice}
+                  onChange={(e) => setCompareAtPrice(e.target.value)}
+                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink tabular-nums"
+                />
+                {compareAtPrice.trim() && Number(compareAtPrice) > (Number(price) || 0) && (
+                  <span className="text-label-sm text-primary tabular-nums">
+                    Preview: {formatPrice(Number(price) || 0)}{' '}
+                    <span className="line-through text-ink-2">
+                      {formatPrice(Number(compareAtPrice))}
+                    </span>{' '}
+                    ({Math.round(
+                      ((Number(compareAtPrice) - (Number(price) || 0)) / Number(compareAtPrice)) *
+                        100
+                    )}
+                    % OFF)
+                  </span>
+                )}
+                {compareAtPrice.trim() && Number(compareAtPrice) <= (Number(price) || 0) && (
+                  <span className="text-label-sm text-danger">
+                    Former price must be higher than selling price to display strikethrough.
+                  </span>
+                )}
               </label>
 
               <label className="flex flex-col gap-gutter-xs">
@@ -913,8 +981,20 @@ export function AdminDashboardScreen() {
                     />
                     <div className="min-w-0">
                       <p className="font-title text-title-md text-ink truncate">{p.title}</p>
-                      <p className="text-body-sm text-ink-2 truncate">
-                        {p.category} · {formatPrice(p.price)} ·{' '}
+                      <p className="text-body-sm text-ink-2 truncate tabular-nums">
+                        {p.category} · {formatPrice(p.price)}
+                        {p.compareAtPrice && p.compareAtPrice > p.price && (
+                          <>
+                            {' '}
+                            <span className="line-through text-ink-2/70">
+                              {formatPrice(p.compareAtPrice)}
+                            </span>{' '}
+                            <span className="text-primary font-label">
+                              -{Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)}%
+                            </span>
+                          </>
+                        )}{' '}
+                        ·{' '}
                         <span className={p.stockCount <= 3 ? 'text-danger font-label' : ''}>
                           Stock: {p.stockCount}
                         </span>
@@ -1326,30 +1406,116 @@ export function AdminDashboardScreen() {
                 Dispatch Push &amp; In-App Notification
               </h3>
               <p className="text-body-sm text-ink-2">
-                Send a drop alert, VIP perk notice, or delivery bulletin directly to customers.
+                Send a clickable drop alert, discount notice, or bulletin that opens the selected
+                section when tapped.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-                <select
-                  value={alertTargetUid}
-                  onChange={(e) => setAlertTargetUid(e.target.value)}
-                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-ink-2">Audience</span>
+                  <select
+                    value={alertTargetUid}
+                    onChange={(e) => setAlertTargetUid(e.target.value)}
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                  >
+                    <option value="all">All Customers ({allUsers.length})</option>
+                    {allUsers.map((u) => (
+                      <option key={u.uid} value={u.uid}>
+                        {u.displayName} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-ink-2">Notification Type</span>
+                  <select
+                    value={alertKind}
+                    onChange={(e) => setAlertKind(e.target.value as UserNotification['kind'])}
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                  >
+                    <option value="promo">Promo / Drop</option>
+                    <option value="order">Order Update</option>
+                    <option value="support">Support Concierge</option>
+                    <option value="system">Store Bulletin</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-ink-2">
+                    Open Section When Clicked
+                  </span>
+                  <select
+                    value={alertTargetScreen}
+                    onChange={(e) =>
+                      setAlertTargetScreen(e.target.value as NotificationTargetScreen)
+                    }
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                  >
+                    <option value="shop">Shop Catalog</option>
+                    <option value="product">Specific Product Page</option>
+                    <option value="discover">Discover Home</option>
+                    <option value="cart">Shopping Bag (Cart)</option>
+                    <option value="checkout">Checkout</option>
+                    <option value="profile">Profile, Orders &amp; Support</option>
+                    <option value="settings">Account Settings</option>
+                  </select>
+                </label>
+
+                {alertTargetScreen === 'product' && (
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-ink-2">Target Product</span>
+                    <select
+                      value={alertTargetProductId || products[0]?.id || ''}
+                      onChange={(e) => setAlertTargetProductId(e.target.value)}
+                      className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} ({formatPrice(p.price)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {alertTargetScreen === 'shop' && (
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-ink-2">
+                      Shop Category Filter
+                    </span>
+                    <select
+                      value={alertTargetCategory}
+                      onChange={(e) => setAlertTargetCategory(e.target.value)}
+                      className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                    >
+                      <option value="All Items">All Items</option>
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label
+                  className={`flex flex-col gap-1 ${
+                    alertTargetScreen === 'product' || alertTargetScreen === 'shop'
+                      ? 'sm:col-span-2'
+                      : ''
+                  }`}
                 >
-                  <option value="all">All Customers ({allUsers.length})</option>
-                  {allUsers.map((u) => (
-                    <option key={u.uid} value={u.uid}>
-                      {u.displayName} ({u.email})
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  maxLength={120}
-                  placeholder="Alert Title (e.g. New Cashmere Drop Live)"
-                  value={alertTitle}
-                  onChange={(e) => setAlertTitle(e.target.value)}
-                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
-                  required
-                />
+                  <span className="font-label text-label-sm text-ink-2">Alert Title</span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    placeholder="Alert Title (e.g. Flash Sale: 25% Off Cashmere)"
+                    value={alertTitle}
+                    onChange={(e) => setAlertTitle(e.target.value)}
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                    required
+                  />
+                </label>
               </div>
               <textarea
                 rows={2}
@@ -1360,13 +1526,36 @@ export function AdminDashboardScreen() {
                 className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
                 required
               />
-              <button
-                type="submit"
-                disabled={busy || allUsers.length === 0}
-                className="self-end rounded-full bg-primary text-on-primary px-gutter-xl py-gutter-sm font-label text-label-md hover:opacity-90 disabled:opacity-50 cursor-pointer"
-              >
-                Send Notification
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span className="text-label-sm text-ink-2">
+                  Click action:{' '}
+                  <strong className="text-ink">
+                    {alertTargetScreen === 'product'
+                      ? `Opens "${
+                          products.find((p) => p.id === (alertTargetProductId || products[0]?.id))
+                            ?.title || 'Product'
+                        }"`
+                      : alertTargetScreen === 'shop'
+                        ? `Opens Shop (${alertTargetCategory})`
+                        : alertTargetScreen === 'profile'
+                          ? 'Opens Profile, Orders & Support'
+                          : alertTargetScreen === 'discover'
+                            ? 'Opens Discover Home'
+                            : alertTargetScreen === 'cart'
+                              ? 'Opens Shopping Bag'
+                              : alertTargetScreen === 'checkout'
+                                ? 'Opens Checkout'
+                                : 'Opens Settings'}
+                  </strong>
+                </span>
+                <button
+                  type="submit"
+                  disabled={busy || allUsers.length === 0}
+                  className="rounded-full bg-primary text-on-primary px-gutter-xl py-gutter-sm font-label text-label-md hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  Send Notification
+                </button>
+              </div>
             </form>
 
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">

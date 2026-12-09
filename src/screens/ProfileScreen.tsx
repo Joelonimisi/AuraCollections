@@ -347,9 +347,17 @@ export function ProfileScreen() {
                       <span className="text-body-sm text-ink-2 truncate">{item.subtitle}</span>
                     </button>
                     <div className="flex items-center gap-gutter-sm shrink-0">
-                      <span className="font-label text-label-lg text-ink tabular-nums">
-                        {formatPrice(item.price)}
-                      </span>
+                      <div className="flex flex-col items-end">
+                        <span className="font-label text-label-lg text-ink tabular-nums">
+                          {formatPrice(linkedProduct ? linkedProduct.price : item.price)}
+                        </span>
+                        {linkedProduct?.compareAtPrice &&
+                          linkedProduct.compareAtPrice > linkedProduct.price && (
+                            <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                              {formatPrice(linkedProduct.compareAtPrice)}
+                            </span>
+                          )}
+                      </div>
                       {linkedProduct && (
                         <button
                           type="button"

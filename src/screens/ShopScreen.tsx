@@ -511,6 +511,14 @@ export function ShopScreen() {
               const isAdded = recentlyAddedId === product.id;
               const isCompared = compareIds.includes(product.id);
               const outOfStock = product.stockCount <= 0;
+              const hasDiscount = Boolean(
+                product.compareAtPrice && product.compareAtPrice > product.price
+              );
+              const discountPct = hasDiscount
+                ? Math.round(
+                    ((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100
+                  )
+                : 0;
               return (
                 <article
                   key={product.id}
@@ -545,6 +553,11 @@ export function ShopScreen() {
                         {outOfStock ? 'Out of Stock' : product.badge}
                       </span>
                     )}
+                    {hasDiscount && !outOfStock && discountPct > 0 && !compareMode && (
+                      <span className="absolute top-gutter-sm right-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
+                        -{discountPct}%
+                      </span>
+                    )}
                     {compareMode && (
                       <span
                         className={`absolute top-gutter-sm right-gutter-sm w-6 h-6 rounded-full flex items-center justify-center border ${
@@ -576,9 +589,16 @@ export function ShopScreen() {
 
                     <footer className="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
                       <div className="flex flex-col">
-                        <span className="font-label text-label-lg text-ink tabular-nums">
-                          {formatPrice(product.price)}
-                        </span>
+                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                          <span className="font-label text-label-lg text-ink tabular-nums">
+                            {formatPrice(product.price)}
+                          </span>
+                          {hasDiscount && product.compareAtPrice && (
+                            <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                              {formatPrice(product.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-body-sm text-ink-2 tabular-nums">
                           {outOfStock ? 'Restocking soon' : `${product.ratingAvg.toFixed(1)} ★`}
                         </span>
@@ -644,9 +664,16 @@ export function ShopScreen() {
                     className="w-full h-44 rounded-md object-contain bg-surface-2"
                   />
                   <h4 className="font-title text-title-md text-ink">{item.title}</h4>
-                  <span className="font-label text-label-lg text-primary tabular-nums">
-                    {formatPrice(item.price)}
-                  </span>
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="font-label text-label-lg text-primary tabular-nums">
+                      {formatPrice(item.price)}
+                    </span>
+                    {item.compareAtPrice && item.compareAtPrice > item.price && (
+                      <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                        {formatPrice(item.compareAtPrice)}
+                      </span>
+                    )}
+                  </div>
                   <dl className="flex flex-col gap-1 text-body-sm border-t border-line pt-gutter-sm">
                     <div className="flex justify-between gap-2">
                       <dt className="text-ink-2">Material</dt>

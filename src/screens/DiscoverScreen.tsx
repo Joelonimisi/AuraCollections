@@ -250,6 +250,14 @@ export function DiscoverScreen() {
                 >
                   {dailyDrops.map((item) => {
                     const outOfStock = item.stockCount <= 0;
+                    const hasDiscount = Boolean(
+                      item.compareAtPrice && item.compareAtPrice > item.price
+                    );
+                    const discountPct = hasDiscount
+                      ? Math.round(
+                          ((item.compareAtPrice! - item.price) / item.compareAtPrice!) * 100
+                        )
+                      : 0;
                     return (
                       <button
                         key={item.id}
@@ -274,6 +282,11 @@ export function DiscoverScreen() {
                               {outOfStock ? 'Out of Stock' : item.badge}
                             </span>
                           )}
+                          {hasDiscount && !outOfStock && discountPct > 0 && (
+                            <span className="absolute top-gutter-md right-gutter-md rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
+                              -{discountPct}%
+                            </span>
+                          )}
                         </div>
                         <div className="p-gutter-lg flex items-center justify-between gap-gutter-md w-full">
                           <div className="min-w-0 flex flex-col">
@@ -284,9 +297,16 @@ export function DiscoverScreen() {
                               </span>
                             )}
                           </div>
-                          <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                            {formatPrice(item.price)}
-                          </span>
+                          <div className="flex flex-col items-end shrink-0">
+                            <span className="font-label text-label-lg text-ink tabular-nums">
+                              {formatPrice(item.price)}
+                            </span>
+                            {hasDiscount && item.compareAtPrice && (
+                              <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                                {formatPrice(item.compareAtPrice)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </button>
                     );
@@ -386,6 +406,9 @@ export function DiscoverScreen() {
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
                 {trendingItems.map((item) => {
                   const outOfStock = item.stockCount <= 0;
+                  const hasDiscount = Boolean(
+                    item.compareAtPrice && item.compareAtPrice > item.price
+                  );
                   return (
                     <li key={item.id}>
                       <button
@@ -408,9 +431,16 @@ export function DiscoverScreen() {
                             {outOfStock ? 'Out of stock · Coming soon' : item.subtitle}
                           </span>
                         </div>
-                        <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                          {formatPrice(item.price)}
-                        </span>
+                        <div className="flex flex-col items-end shrink-0">
+                          <span className="font-label text-label-lg text-ink tabular-nums">
+                            {formatPrice(item.price)}
+                          </span>
+                          {hasDiscount && item.compareAtPrice && (
+                            <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                              {formatPrice(item.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
                       </button>
                     </li>
                   );

@@ -113,6 +113,15 @@ export function EntryDropPopup() {
   const activeIndex = slideIndex % featuredClothes.length;
   const activeProduct = featuredClothes[activeIndex];
   const promoApplied = appliedPromo?.code === 'AURA10';
+  const hasDiscount = Boolean(
+    activeProduct.compareAtPrice && activeProduct.compareAtPrice > activeProduct.price
+  );
+  const discountPct = hasDiscount
+    ? Math.round(
+        ((activeProduct.compareAtPrice! - activeProduct.price) / activeProduct.compareAtPrice!) *
+          100
+      )
+    : 0;
 
   const closePopup = () => {
     setIsOpen(false);
@@ -194,6 +203,11 @@ export function EntryDropPopup() {
             >
               {activeProduct.stockCount <= 0 ? 'Out of Stock' : activeProduct.badge || 'New Drop'}
             </span>
+            {hasDiscount && activeProduct.stockCount > 0 && discountPct > 0 && (
+              <span className="rounded-full bg-surface text-primary border border-line px-gutter-sm py-0.5 font-label text-label-sm shadow-sm tabular-nums mr-10">
+                -{discountPct}%
+              </span>
+            )}
           </div>
 
           {featuredClothes.length > 1 && (
@@ -283,9 +297,16 @@ export function EntryDropPopup() {
                     : activeProduct.subtitle}
                 </p>
               </div>
-              <span className="font-title text-title-md text-ink tabular-nums shrink-0">
-                {formatPrice(activeProduct.price)}
-              </span>
+              <div className="flex flex-col items-end shrink-0">
+                <span className="font-title text-title-md text-ink tabular-nums">
+                  {formatPrice(activeProduct.price)}
+                </span>
+                {hasDiscount && activeProduct.compareAtPrice && (
+                  <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                    {formatPrice(activeProduct.compareAtPrice)}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-gutter-xs pt-gutter-xs">

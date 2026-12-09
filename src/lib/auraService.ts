@@ -27,6 +27,7 @@ import {
   CartItem,
   Collection,
   CurrencyCode,
+  NotificationTargetScreen,
   Order,
   OrderItemLine,
   OrderStatus,
@@ -138,9 +139,16 @@ export async function fetchProducts(): Promise<Product[]> {
     const snap = await getDocs(query(collection(db, path), limit(50)));
     return snap.docs.map((d) => {
       const data = d.data() as Omit<Product, 'id'>;
+      const price = Number(data.price || 0);
+      const compareAtPrice =
+        typeof data.compareAtPrice === 'number' && data.compareAtPrice > price
+          ? data.compareAtPrice
+          : undefined;
       return {
         id: d.id,
         ...data,
+        price,
+        compareAtPrice,
         image: resolveCatalogImageUrl(data.image, data.title || d.id),
       };
     });
@@ -330,6 +338,16 @@ export async function updateUserProfileFields(
 // ---------------------------------------------------------
 // Notifications
 // ---------------------------------------------------------
+const VALID_NOTIFICATION_SCREENS = new Set<NotificationTargetScreen>([
+  'discover',
+  'shop',
+  'product',
+  'cart',
+  'checkout',
+  'profile',
+  'settings',
+]);
+
 export async function createUserNotification(
   uid: string,
   params: {
@@ -337,6 +355,9 @@ export async function createUserNotification(
     body: string;
     kind: UserNotification['kind'];
     orderId?: string;
+    targetScreen?: NotificationTargetScreen;
+    targetProductId?: string;
+    targetCategory?: string;
   }
 ): Promise<void> {
   const id = `notif_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
@@ -350,6 +371,21 @@ export async function createUserNotification(
   };
   if (params.orderId) {
     payload.orderId = clampStr(params.orderId, 128);
+  }
+  if (params.targetScreen && VALID_NOTIFICATION_SCREENS.has(params.targetScreen)) {
+    payload.targetScreen = params.targetScreen;
+  }
+  if (params.targetProductId) {
+    const cleanPid = params.targetProductId.trim().slice(0, 128);
+    if (/^[a-zA-Z0-9_-]+$/.test(cleanPid)) {
+      payload.targetProductId = cleanPid;
+    }
+  }
+  if (params.targetCategory) {
+    const cleanCat = clampStr(params.targetCategory, 40);
+    if (cleanCat.length >= 1) {
+      payload.targetCategory = cleanCat;
+    }
   }
   try {
     await setDoc(doc(db, 'users', uid, 'notifications', id), payload);
@@ -783,6 +819,7 @@ export async function placeCustomerOrder(params: {
         kind: 'order',
         read: false,
         orderId,
+        targetScreen: 'profile',
         createdAt: serverTimestamp(),
       });
     });
@@ -1004,12 +1041,20 @@ export async function seedStarterCatalog(): Promise<void> {
 export async function adminUpsertProduct(product: Product): Promise<void> {
   const id = product.id || slugifyId(product.title);
   const path = `products/${id}`;
+  const cleanPrice = Math.min(100000, Math.max(0.01, Math.round(Number(product.price) * 100) / 100));
+  const rawCompare =
+    typeof product.compareAtPrice === 'number' && Number.isFinite(product.compareAtPrice)
+      ? Math.min(200000, Math.round(product.compareAtPrice * 100) / 100)
+      : undefined;
+  const cleanCompare = rawCompare !== undefined && rawCompare > cleanPrice ? rawCompare : undefined;
+
   try {
     await setDoc(doc(db, 'products', id), {
       title: clampStr(product.title, 120),
       subtitle: clampStr(product.subtitle, 200),
       category: product.category,
-      price: Number(product.price),
+      price: cleanPrice,
+      ...(cleanCompare !== undefined ? { compareAtPrice: cleanCompare } : {}),
       stockCount: Math.max(0, Math.round(product.stockCount)),
       ratingAvg: Math.min(5, Math.max(0, Number(product.ratingAvg))),
       reviewsCount: Math.max(0, Math.round(product.reviewsCount)),
@@ -1119,6 +1164,7 @@ export async function adminUpdateOrderFulfillment(
         body: `Your order (${order.itemsSummary}) status is now "${status}". Tracking: ${trackingNumber}`,
         kind: 'order',
         orderId: order.id,
+        targetScreen: 'profile',
       });
     }
   } catch (error) {

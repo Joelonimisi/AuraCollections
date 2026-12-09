@@ -58,6 +58,7 @@ import {
   Collection,
   CurrencyCode,
   DeliveryOption,
+  NotificationTargetScreen,
   Order,
   OrderItemLine,
   OrderStatus,
@@ -150,6 +151,9 @@ interface AuraContextValue {
     body: string;
     kind: UserNotification['kind'];
     orderId?: string;
+    targetScreen?: NotificationTargetScreen;
+    targetProductId?: string;
+    targetCategory?: string;
   }) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -345,19 +349,63 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  const fireBrowserNotification = useCallback((title: string, body: string) => {
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      Notification.permission === 'granted'
-    ) {
-      try {
-        new Notification(title, { body });
-      } catch {
-        // Ignore in restricted iframe/sandboxed environments
+  const navigateRef = useRef<((screen: ScreenName, options?: NavigateOptions) => void) | null>(
+    null
+  );
+
+  const fireBrowserNotification = useCallback(
+    (
+      title: string,
+      body: string,
+      nav?: {
+        targetScreen?: NotificationTargetScreen;
+        targetProductId?: string;
+        targetCategory?: string;
+        orderId?: string;
+        kind?: UserNotification['kind'];
       }
-    }
-  }, []);
+    ) => {
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        try {
+          const notif = new Notification(title, { body });
+          notif.onclick = () => {
+            try {
+              window.focus();
+            } catch {
+              // ignore
+            }
+            const navFn = navigateRef.current;
+            if (navFn && nav) {
+              if (nav.targetProductId) {
+                navFn('product', { productId: nav.targetProductId });
+              } else if (nav.targetScreen === 'shop') {
+                navFn('shop', {
+                  category: nav.targetCategory || 'All Items',
+                  collectionId: null,
+                });
+              } else if (nav.targetScreen) {
+                navFn(nav.targetScreen);
+              } else if (nav.orderId || nav.kind === 'order' || nav.kind === 'support') {
+                navFn('profile');
+              } else if (nav.kind === 'promo') {
+                navFn('shop', { category: nav.targetCategory || 'All Items', collectionId: null });
+              } else {
+                navFn('discover');
+              }
+            }
+            notif.close();
+          };
+        } catch {
+          // Ignore in restricted iframe/sandboxed environments
+        }
+      }
+    },
+    []
+  );
 
   const refreshCatalog = useCallback(async () => {
     setCatalogLoading(true);
@@ -385,9 +433,16 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       (snap) => {
         const liveProducts: Product[] = snap.docs.map((d) => {
           const data = d.data() as Omit<Product, 'id'>;
+          const price = Number(data.price || 0);
+          const compareAtPrice =
+            typeof data.compareAtPrice === 'number' && data.compareAtPrice > price
+              ? data.compareAtPrice
+              : undefined;
           return {
             id: d.id,
             ...data,
+            price,
+            compareAtPrice,
             image: resolveCatalogImageUrl(data.image, data.title || d.id),
           };
         });
@@ -535,6 +590,14 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
               kind: (data.kind as UserNotification['kind']) || 'system',
               read: Boolean(data.read),
               orderId: typeof data.orderId === 'string' ? data.orderId : undefined,
+              targetScreen:
+                typeof data.targetScreen === 'string'
+                  ? (data.targetScreen as NotificationTargetScreen)
+                  : undefined,
+              targetProductId:
+                typeof data.targetProductId === 'string' ? data.targetProductId : undefined,
+              targetCategory:
+                typeof data.targetCategory === 'string' ? data.targetCategory : undefined,
               createdAtMs: tsToMs(data.createdAt),
             };
           })
@@ -547,7 +610,13 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
             if (!knownNotifIdsRef.current.has(item.id)) {
               knownNotifIdsRef.current.add(item.id);
               if (pushEnabled) {
-                fireBrowserNotification(item.title, item.body);
+                fireBrowserNotification(item.title, item.body, {
+                  targetScreen: item.targetScreen,
+                  targetProductId: item.targetProductId,
+                  targetCategory: item.targetCategory,
+                  orderId: item.orderId,
+                  kind: item.kind,
+                });
               }
             }
           }
@@ -740,11 +809,20 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       body: string;
       kind: UserNotification['kind'];
       orderId?: string;
+      targetScreen?: NotificationTargetScreen;
+      targetProductId?: string;
+      targetCategory?: string;
     }) => {
       if (!user) return;
       await createUserNotification(user.uid, params);
       if (profile?.pushNotifications) {
-        fireBrowserNotification(params.title, params.body);
+        fireBrowserNotification(params.title, params.body, {
+          targetScreen: params.targetScreen,
+          targetProductId: params.targetProductId,
+          targetCategory: params.targetCategory,
+          orderId: params.orderId,
+          kind: params.kind,
+        });
       }
       showToast(params.title);
     },
@@ -783,10 +861,12 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         title: 'Push Alerts Enabled',
         body: 'You will receive live order tracking, drop alerts, and concierge replies.',
         kind: 'system',
+        targetScreen: 'settings',
       });
       fireBrowserNotification(
         'Aura Push Alerts Active',
-        'You will receive live order tracking, drop alerts, and concierge replies.'
+        'You will receive live order tracking, drop alerts, and concierge replies.',
+        { targetScreen: 'settings', kind: 'system' }
       );
       showToast('Push notifications enabled');
     },
@@ -841,6 +921,8 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     },
     [activeProductId, screen]
   );
+
+  navigateRef.current = navigateTo;
 
   const goBack = useCallback(() => {
     if (screen === 'checkout') {

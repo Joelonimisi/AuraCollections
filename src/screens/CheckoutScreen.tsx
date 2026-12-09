@@ -175,7 +175,7 @@ export function CheckoutScreen() {
       postalCode: postalCode.trim() || defaultAddress?.postalCode || '100001',
     };
 
-    window.history.replaceState({}, '', `${window.location.pathname}#checkout`);
+    window.history.replaceState({}, '', '/checkout');
     user.getIdToken().then((idToken) => {
       finalizeVerifiedPaystackOrder(idToken, ref, restoredShipping);
     });
@@ -256,7 +256,7 @@ export function CheckoutScreen() {
 
     try {
       const idToken = await user.getIdToken();
-      const callbackUrl = `${window.location.origin}${window.location.pathname}#checkout`;
+      const callbackUrl = `${window.location.origin}/checkout`;
       const init = await initializePaystackCheckout(idToken, {
         items: cart.map((item) => ({
           productId: item.productId,

@@ -209,13 +209,7 @@ function saveGuestCart(items: CartItem[]) {
   }
 }
 
-function parseHash(): { screen: ScreenName; productId?: string } {
-  const hash = window.location.hash.replace(/^#\/?/, '').trim();
-  if (!hash) return { screen: 'discover' };
-  const [route, param] = hash.split('/');
-  if (route === 'product' && param) {
-    return { screen: 'product', productId: param };
-  }
+function parseRoute(): { screen: ScreenName; productId?: string } {
   const valid: ScreenName[] = [
     'discover',
     'shop',
@@ -226,10 +220,39 @@ function parseHash(): { screen: ScreenName; productId?: string } {
     'settings',
     'admin',
   ];
-  if (valid.includes(route as ScreenName)) {
-    return { screen: route as ScreenName };
+
+  const pathClean = window.location.pathname.replace(/^\/+|\/+$/g, '').trim();
+  if (pathClean && pathClean !== 'index.html') {
+    const [route, rawParam] = pathClean.split('/');
+    if (route === 'product' && rawParam) {
+      return { screen: 'product', productId: decodeURIComponent(rawParam) };
+    }
+    if (valid.includes(route as ScreenName)) {
+      return { screen: route as ScreenName };
+    }
   }
+
+  // Fallback for any legacy hash links (e.g. /#discover or /#checkout)
+  const hashClean = window.location.hash.replace(/^#\/?/, '').trim();
+  if (hashClean) {
+    const [route, rawParam] = hashClean.split('/');
+    if (route === 'product' && rawParam) {
+      return { screen: 'product', productId: decodeURIComponent(rawParam) };
+    }
+    if (valid.includes(route as ScreenName)) {
+      return { screen: route as ScreenName };
+    }
+  }
+
   return { screen: 'discover' };
+}
+
+function buildPathForScreen(nextScreen: ScreenName, productId?: string): string {
+  if (nextScreen === 'discover') return '/';
+  if (nextScreen === 'product' && productId) {
+    return `/product/${encodeURIComponent(productId)}`;
+  }
+  return `/${nextScreen}`;
 }
 
 function tsToMs(val: unknown): number {
@@ -303,7 +326,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
   const [selectedDeliveryId, setSelectedDeliveryId] = useState<DeliveryOption['id']>('standard');
 
-  const initialRoute = useMemo(() => parseHash(), []);
+  const initialRoute = useMemo(() => parseRoute(), []);
   const [screen, setScreen] = useState<ScreenName>(initialRoute.screen);
   const [previousTab, setPreviousTab] = useState<ScreenName>('discover');
   const [activeProductId, setActiveProductId] = useState<string>(initialRoute.productId ?? '');
@@ -382,13 +405,24 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   }, [refreshCatalog]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = parseHash();
+    // Normalize any legacy /#route URL to a clean path on initial load (preserving query params like Paystack callback)
+    if (window.location.hash) {
+      const parsed = parseRoute();
+      const cleanPath = buildPathForScreen(parsed.screen, parsed.productId);
+      window.history.replaceState({}, '', `${cleanPath}${window.location.search}`);
+    }
+
+    const onRouteChange = () => {
+      const next = parseRoute();
       setScreen(next.screen);
       if (next.productId) setActiveProductId(next.productId);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
+    return () => {
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
+    };
   }, []);
 
   // Auth listener
@@ -681,7 +715,9 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     setAppliedPromo(null);
     if (screen === 'admin') {
       setScreen('discover');
-      window.location.hash = '#discover';
+      if (window.location.pathname !== '/') {
+        window.history.pushState({}, '', '/');
+      }
     }
     showToast('Signed out');
   }, [screen, showToast]);
@@ -797,9 +833,9 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
       setScreen(nextScreen);
       const pid = options?.productId ?? activeProductId;
-      const targetHash = nextScreen === 'product' && pid ? `#product/${pid}` : `#${nextScreen}`;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
+      const targetPath = buildPathForScreen(nextScreen, pid);
+      if (window.location.pathname !== targetPath || window.location.hash) {
+        window.history.pushState({}, '', targetPath);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },

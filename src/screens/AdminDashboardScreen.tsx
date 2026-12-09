@@ -22,7 +22,9 @@ import { IMG_SILK_SLIP } from '../data/catalog';
 import {
   deleteCatalogImage,
   listCatalogImages,
+  UploadBackdropTone,
   uploadCatalogImage,
+  UploadFramingMode,
 } from '../lib/storageService';
 import {
   Order,
@@ -75,6 +77,9 @@ export function AdminDashboardScreen() {
   const [storageAssets, setStorageAssets] = useState<StorageMediaAsset[]>([]);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [framingMode, setFramingMode] = useState<UploadFramingMode>('fit-square');
+  const [backdropTone, setBackdropTone] = useState<UploadBackdropTone>('studio');
+  const [isDraggingMedia, setIsDraggingMedia] = useState(false);
 
   // Catalog form state
   const [editingId, setEditingId] = useState('');
@@ -187,10 +192,15 @@ export function AdminDashboardScreen() {
     setStorageError(null);
     setUploadProgress(0);
     try {
-      const asset = await uploadCatalogImage(file, (pct) => setUploadProgress(pct));
+      const asset = await uploadCatalogImage(file, {
+        framing: framingMode,
+        backdrop: backdropTone,
+        onProgress: (pct) => setUploadProgress(pct),
+      });
       setStorageAssets((prev) => [asset, ...prev]);
       setImage(asset.url);
-      showToast(`Uploaded ${file.name} to Aura Media Library`);
+      const dims = asset.width && asset.height ? ` (${asset.width}×${asset.height})` : '';
+      showToast(`Uploaded ${file.name}${dims} — attached to Catalog`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Media upload failed.';
       setStorageError(msg);
@@ -575,6 +585,40 @@ export function AdminDashboardScreen() {
               </button>
             </div>
 
+            <div className="rounded-lg border border-line bg-surface p-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
+              <div className="md:col-span-5 rounded-lg overflow-hidden border border-line bg-surface-2 aspect-video">
+                <video
+                  src="/aura-promo-campaign.mp4"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-contain bg-surface"
+                />
+              </div>
+              <div className="md:col-span-7 flex flex-col gap-gutter-sm items-start">
+                <span className="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-sm">
+                  1080p HD · 22s MP4 with Audio
+                </span>
+                <h3 className="font-title text-title-lg text-ink">
+                  Aura Promotional Campaign Video
+                </h3>
+                <p className="text-body-sm text-ink-2">
+                  Featured live on your Discover storefront. Download the 1920×1080 MP4 directly to
+                  share on Instagram, WhatsApp Status, TikTok, or paid social ads.
+                </p>
+                <a
+                  href="/aura-promo-campaign.mp4"
+                  download="aura-collections-promo.mp4"
+                  className="inline-flex items-center gap-gutter-xs rounded-full bg-inverse text-on-inverse px-gutter-xl py-gutter-sm font-label text-label-md hover:opacity-90"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    download
+                  </span>
+                  <span>Download Promo Video (.mp4)</span>
+                </a>
+              </div>
+            </div>
+
             {allOrders.length > 0 && (
               <div className="flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between">
@@ -721,9 +765,9 @@ export function AdminDashboardScreen() {
               </label>
 
               <div className="sm:col-span-2 flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <span className="font-label text-label-sm text-ink-2">Product Image URL</span>
-                  <div className="flex items-center gap-gutter-xs">
+                  <div className="flex flex-wrap items-center gap-gutter-xs">
                     <button
                       type="button"
                       onClick={() => setShowMediaPicker((v) => !v)}
@@ -732,12 +776,22 @@ export function AdminDashboardScreen() {
                       {showMediaPicker ? 'Hide Media Picker' : 'Pick from Media Library'}
                     </button>
                     <span className="text-ink-2">·</span>
+                    <label className="font-label text-label-sm text-primary hover:underline cursor-pointer">
+                      <span>Quick Upload (No-Crop 1000×1000)</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleUploadFile(e.target.files?.[0])}
+                        className="sr-only"
+                      />
+                    </label>
+                    <span className="text-ink-2">·</span>
                     <button
                       type="button"
                       onClick={() => setTab('storage')}
                       className="font-label text-label-sm text-primary hover:underline cursor-pointer"
                     >
-                      Upload New Image
+                      Framing Options
                     </button>
                   </div>
                 </div>
@@ -745,7 +799,7 @@ export function AdminDashboardScreen() {
                   <AuraImage
                     src={image}
                     alt="Preview"
-                    className="w-12 h-12 rounded-md object-cover border border-line bg-surface-2 shrink-0"
+                    className="w-12 h-12 rounded-md object-contain border border-line bg-surface-2 shrink-0"
                   />
                   <input
                     type="text"
@@ -778,7 +832,7 @@ export function AdminDashboardScreen() {
                               setShowMediaPicker(false);
                               showToast(`Selected ${asset.name}`);
                             }}
-                            className={`rounded-md overflow-hidden border p-0.5 cursor-pointer ${
+                            className={`rounded-md overflow-hidden border p-0.5 bg-surface cursor-pointer ${
                               image === asset.url
                                 ? 'border-2 border-primary'
                                 : 'border-line hover:border-primary'
@@ -787,7 +841,7 @@ export function AdminDashboardScreen() {
                             <AuraImage
                               src={asset.previewUrl || asset.url}
                               alt={asset.name}
-                              className="w-full h-16 object-cover rounded-sm"
+                              className="w-full h-16 object-contain bg-surface-2 rounded-sm"
                             />
                           </button>
                         ))}
@@ -855,7 +909,7 @@ export function AdminDashboardScreen() {
                     <AuraImage
                       src={p.image}
                       alt={p.title}
-                      className="w-14 h-14 rounded-md object-cover bg-surface-2 shrink-0"
+                      className="w-14 h-14 rounded-md object-contain bg-surface-2 shrink-0"
                     />
                     <div className="min-w-0">
                       <p className="font-title text-title-md text-ink truncate">{p.title}</p>
@@ -899,9 +953,8 @@ export function AdminDashboardScreen() {
                     Aura Media Library (Free Spark Plan)
                   </h3>
                   <p className="text-body-sm text-ink-2">
-                    Uploads are automatically compressed to crisp WebP and saved directly in
-                    Firestore — no paid Firebase Storage upgrade required. You can also paste any
-                    free Cloudinary or ImgBB URL in the Catalog tab.
+                    Uploads are automatically framed without cropping, compressed to crisp WebP, and
+                    saved directly in Firestore — no paid Storage upgrade required.
                   </p>
                 </div>
                 <div className="flex items-center gap-gutter-sm">
@@ -928,10 +981,132 @@ export function AdminDashboardScreen() {
                 </div>
               </div>
 
+              {/* Studio Auto-Fit Framing & Dimension Guide */}
+              <div className="rounded-md border border-line bg-surface-2 p-gutter-md flex flex-col gap-gutter-md">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-sm text-ink">
+                      Auto-Fit Upload Framing (No-Crop Studio Canvas)
+                    </span>
+                    <div className="flex flex-wrap gap-gutter-xs">
+                      {(
+                        [
+                          {
+                            id: 'fit-square',
+                            label: '1:1 Square · 1000×1000 (Best)',
+                          },
+                          {
+                            id: 'fit-portrait',
+                            label: '4:5 Portrait · 800×1000',
+                          },
+                          {
+                            id: 'original',
+                            label: 'Original Aspect Ratio',
+                          },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setFramingMode(opt.id)}
+                          className={`rounded-full px-gutter-md py-1 font-label text-label-sm transition-colors cursor-pointer ${
+                            framingMode === opt.id
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface text-ink border border-line hover:border-primary'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-sm text-ink">
+                      Canvas Backdrop Fill
+                    </span>
+                    <div className="flex flex-wrap gap-gutter-xs">
+                      {(
+                        [
+                          { id: 'studio', label: 'Soft Studio (#F3F5F7)' },
+                          { id: 'white', label: 'Pure White (#FFFFFF)' },
+                        ] as const
+                      ).map((tone) => (
+                        <button
+                          key={tone.id}
+                          type="button"
+                          disabled={framingMode === 'original'}
+                          onClick={() => setBackdropTone(tone.id)}
+                          className={`rounded-full px-gutter-md py-1 font-label text-label-sm transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                            backdropTone === tone.id && framingMode !== 'original'
+                              ? 'bg-inverse text-on-inverse'
+                              : 'bg-surface text-ink border border-line hover:border-primary'
+                          }`}
+                        >
+                          {tone.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-body-sm text-ink-2">
+                  <span className="font-label text-ink">Recommended upload size:</span>{' '}
+                  <strong>1000 × 1000 px (1:1 square)</strong> for universal storefront cards, or{' '}
+                  <strong>800 × 1000 px (4:5 portrait)</strong> for full-length coats and dresses
+                  (max 12 MB). Using <strong>1:1 Square Auto-Fit</strong> automatically centers your
+                  entire photo inside a 1000×1000 canvas so sleeves, heads, and hems are never cut
+                  off.
+                </p>
+              </div>
+
+              {/* Drag and Drop Upload Dropzone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingMedia(true);
+                }}
+                onDragLeave={() => setIsDraggingMedia(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingMedia(false);
+                  handleUploadFile(e.dataTransfer.files?.[0]);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className={`rounded-lg border-2 border-dashed p-gutter-lg text-center transition-colors cursor-pointer flex flex-col items-center gap-gutter-xs ${
+                  isDraggingMedia
+                    ? 'border-primary bg-primary-soft/40'
+                    : 'border-line bg-surface-2/60 hover:border-primary'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[28px] text-primary" aria-hidden="true">
+                  add_photo_alternate
+                </span>
+                <p className="font-label text-label-md text-ink">
+                  Drop an image here or click to choose a photo
+                </p>
+                <p className="text-body-sm text-ink-2">
+                  Active output:{' '}
+                  {framingMode === 'fit-square'
+                    ? '1000 × 1000 px (1:1 No-Crop Studio Canvas)'
+                    : framingMode === 'fit-portrait'
+                      ? '800 × 1000 px (4:5 No-Crop Portrait Canvas)'
+                      : 'Original Aspect Ratio (Max 1000 px)'}
+                </p>
+              </div>
+
               {uploadProgress !== null && (
                 <div className="flex flex-col gap-1">
                   <div className="flex justify-between text-label-sm font-label text-primary">
-                    <span>Optimizing &amp; saving image...</span>
+                    <span>Framing &amp; optimizing image...</span>
                     <span className="tabular-nums">{uploadProgress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
@@ -957,7 +1132,7 @@ export function AdminDashboardScreen() {
                 </span>
                 <p className="font-title text-title-md text-ink">No uploaded images yet</p>
                 <p className="text-body-sm text-ink-2 max-w-md">
-                  Upload your product photography above to optimize and store it on your free
+                  Upload your product photography above to auto-frame and store it on your free
                   Firestore plan, or click &ldquo;Restore Starter Catalog&rdquo; in Overview to use
                   the built-in studio images.
                 </p>
@@ -972,17 +1147,19 @@ export function AdminDashboardScreen() {
                     <AuraImage
                       src={asset.previewUrl || asset.url}
                       alt={asset.name}
-                      className="w-full h-44 object-cover bg-surface-2"
+                      className="w-full aspect-square object-contain bg-surface-2"
                     />
                     <div className="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
                       <div>
                         <p className="font-label text-label-sm text-ink truncate" title={asset.name}>
                           {asset.name}
                         </p>
-                        {asset.sizeBytes && (
+                        {(asset.sizeBytes || (asset.width && asset.height)) && (
                           <p className="text-label-sm text-ink-2 tabular-nums">
-                            {Math.round(asset.sizeBytes / 1024)} KB
-                            {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ''}
+                            {asset.sizeBytes ? `${Math.round(asset.sizeBytes / 1024)} KB` : ''}
+                            {asset.width && asset.height
+                              ? `${asset.sizeBytes ? ' · ' : ''}${asset.width}×${asset.height} px`
+                              : ''}
                           </p>
                         )}
                       </div>

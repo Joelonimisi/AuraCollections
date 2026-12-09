@@ -162,11 +162,11 @@ export function ProductDetailsScreen() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-xl pb-44 flex flex-col gap-section">
         {/* 1. Detail Header */}
         <section aria-labelledby="product-title" className="flex flex-col gap-gutter-lg">
-          <div className="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden bg-surface-2 border border-line">
+          <div className="relative w-full h-80 sm:h-[440px] rounded-xl overflow-hidden bg-surface-2 border border-line">
             <AuraImage
               src={activeProduct.image}
               alt={activeProduct.title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
             />
             <div className="absolute top-gutter-md right-gutter-md flex items-center gap-gutter-sm">
               <button
@@ -277,8 +277,8 @@ export function ProductDetailsScreen() {
                   }}
                   className="text-left snap-start shrink-0 w-[68%] sm:w-[280px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change cursor-pointer"
                 >
-                  <div className="relative w-full h-40 bg-surface-2">
-                    <AuraImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                  <div className="relative w-full h-44 bg-surface-2">
+                    <AuraImage src={item.image} alt={item.title} className="w-full h-full object-contain" />
                     {item.badge && (
                       <span
                         className={`absolute top-gutter-sm left-gutter-sm rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${

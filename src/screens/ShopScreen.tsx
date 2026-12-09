@@ -525,12 +525,12 @@ export function ShopScreen() {
                         ? toggleCompareItem(product.id)
                         : navigateTo('product', { productId: product.id })
                     }
-                    className="relative block w-full h-48 bg-surface-2 text-left cursor-pointer"
+                    className="relative block w-full aspect-square bg-surface-2 text-left cursor-pointer"
                   >
                     <AuraImage
                       src={product.image}
                       alt={product.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                     {(outOfStock || product.badge) && (
                       <span
@@ -641,7 +641,7 @@ export function ShopScreen() {
                   <AuraImage
                     src={item.image}
                     alt={item.title}
-                    className="w-full h-36 rounded-md object-cover bg-surface-2"
+                    className="w-full h-44 rounded-md object-contain bg-surface-2"
                   />
                   <h4 className="font-title text-title-md text-ink">{item.title}</h4>
                   <span className="font-label text-label-lg text-primary tabular-nums">

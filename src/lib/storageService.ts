@@ -15,6 +15,16 @@ import { auth, db, handleFirestoreError, OperationType } from './firebase';
 const MAX_INPUT_BYTES = 12 * 1024 * 1024;
 const MAX_DIMENSION = 1000;
 const MAX_ENCODED_DATA_URL_LEN = 750000;
+const MAX_ENCODED_BYTES = 600000;
+
+export type UploadFramingMode = 'fit-square' | 'fit-portrait' | 'original';
+export type UploadBackdropTone = 'studio' | 'white';
+
+export interface UploadImageOptions {
+  framing?: UploadFramingMode;
+  backdrop?: UploadBackdropTone;
+  onProgress?: (pct: number) => void;
+}
 
 function sanitizeFilename(name: string): string {
   const cleaned = name
@@ -64,7 +74,64 @@ async function loadImageElement(file: File): Promise<{
   };
 }
 
-async function optimizeImageForFirestore(file: File): Promise<{
+function renderFramedCanvas(
+  source: CanvasImageSource,
+  srcWidth: number,
+  srcHeight: number,
+  maxDim: number,
+  framing: UploadFramingMode,
+  backdrop: UploadBackdropTone
+): { canvas: HTMLCanvasElement; width: number; height: number } {
+  const canvas = document.createElement('canvas');
+  let width: number;
+  let height: number;
+
+  if (framing === 'fit-square') {
+    width = maxDim;
+    height = maxDim;
+  } else if (framing === 'fit-portrait') {
+    // 4:5 editorial apparel portrait ratio (800x1000 at maxDim 1000)
+    height = maxDim;
+    width = Math.max(1, Math.round(maxDim * 0.8));
+  } else {
+    const scale = Math.min(1, maxDim / Math.max(srcWidth, srcHeight));
+    width = Math.max(1, Math.round(srcWidth * scale));
+    height = Math.max(1, Math.round(srcHeight * scale));
+  }
+
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Image processing is not supported in this browser.');
+  }
+
+  // Fill studio background so PNG transparency or contain margins never appear black
+  ctx.fillStyle = backdrop === 'white' ? '#FFFFFF' : '#F3F5F7';
+  ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (framing === 'original') {
+    ctx.drawImage(source, 0, 0, width, height);
+  } else {
+    // Contain-fit entire image inside canvas so zero edges are cropped
+    const containScale = Math.min(width / srcWidth, height / srcHeight);
+    const drawW = Math.max(1, Math.round(srcWidth * containScale));
+    const drawH = Math.max(1, Math.round(srcHeight * containScale));
+    const offsetX = Math.round((width - drawW) / 2);
+    const offsetY = Math.round((height - drawH) / 2);
+    ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
+  }
+
+  return { canvas, width, height };
+}
+
+async function optimizeImageForFirestore(
+  file: File,
+  framing: UploadFramingMode,
+  backdrop: UploadBackdropTone
+): Promise<{
   dataUrl: string;
   mimeType: 'image/webp' | 'image/jpeg';
   width: number;
@@ -73,31 +140,30 @@ async function optimizeImageForFirestore(file: File): Promise<{
 }> {
   const loaded = await loadImageElement(file);
   try {
-    const scale = Math.min(1, MAX_DIMENSION / Math.max(loaded.width, loaded.height));
-    const width = Math.max(1, Math.round(loaded.width * scale));
-    const height = Math.max(1, Math.round(loaded.height * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Image processing is not supported in this browser.');
-    }
-
-    ctx.drawImage(loaded.source, 0, 0, width, height);
-
+    const maxDims = [MAX_DIMENSION, 800];
     const qualities = [0.84, 0.72, 0.58, 0.45];
-    for (const q of qualities) {
-      let dataUrl = canvas.toDataURL('image/webp', q);
-      let mimeType: 'image/webp' | 'image/jpeg' = 'image/webp';
-      if (!dataUrl.startsWith('data:image/webp;base64,')) {
-        dataUrl = canvas.toDataURL('image/jpeg', q);
-        mimeType = 'image/jpeg';
-      }
-      const sizeBytes = estimateBase64Bytes(dataUrl);
-      if (dataUrl.length <= MAX_ENCODED_DATA_URL_LEN && sizeBytes <= 600000) {
-        return { dataUrl, mimeType, width, height, sizeBytes };
+
+    for (const maxDim of maxDims) {
+      const { canvas, width, height } = renderFramedCanvas(
+        loaded.source,
+        loaded.width,
+        loaded.height,
+        maxDim,
+        framing,
+        backdrop
+      );
+
+      for (const q of qualities) {
+        let dataUrl = canvas.toDataURL('image/webp', q);
+        let mimeType: 'image/webp' | 'image/jpeg' = 'image/webp';
+        if (!dataUrl.startsWith('data:image/webp;base64,')) {
+          dataUrl = canvas.toDataURL('image/jpeg', q);
+          mimeType = 'image/jpeg';
+        }
+        const sizeBytes = estimateBase64Bytes(dataUrl);
+        if (dataUrl.length <= MAX_ENCODED_DATA_URL_LEN && sizeBytes <= MAX_ENCODED_BYTES) {
+          return { dataUrl, mimeType, width, height, sizeBytes };
+        }
       }
     }
 
@@ -134,7 +200,7 @@ export async function listCatalogImages(): Promise<StorageMediaAsset[]> {
 
 export async function uploadCatalogImage(
   file: File,
-  onProgress?: (pct: number) => void
+  optionsOrProgress?: UploadImageOptions | ((pct: number) => void)
 ): Promise<StorageMediaAsset> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Only image files (PNG, JPG, WebP) can be uploaded.');
@@ -148,8 +214,17 @@ export async function uploadCatalogImage(
     throw new Error('Sign in as store administrator to upload images.');
   }
 
+  const options: UploadImageOptions =
+    typeof optionsOrProgress === 'function'
+      ? { onProgress: optionsOrProgress }
+      : optionsOrProgress ?? {};
+
+  const framing: UploadFramingMode = options.framing ?? 'fit-square';
+  const backdrop: UploadBackdropTone = options.backdrop ?? 'studio';
+  const onProgress = options.onProgress;
+
   onProgress?.(20);
-  const optimized = await optimizeImageForFirestore(file);
+  const optimized = await optimizeImageForFirestore(file, framing, backdrop);
   onProgress?.(65);
 
   const assetId = `img_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;

@@ -177,11 +177,11 @@ export function EntryDropPopup() {
         </button>
 
         {/* Left / Top Editorial Image Carousel */}
-        <div className="relative md:col-span-6 bg-surface-2 aspect-[4/3] md:aspect-auto md:min-h-[380px]">
+        <div className="relative md:col-span-6 bg-surface-2 aspect-square md:aspect-auto md:min-h-[380px]">
           <AuraImage
             src={activeProduct.image}
             alt={activeProduct.title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
 
           <div className="absolute inset-x-0 top-0 p-gutter-md flex items-center justify-between gap-gutter-xs pointer-events-none">

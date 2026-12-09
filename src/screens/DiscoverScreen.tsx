@@ -27,6 +27,7 @@ export function DiscoverScreen() {
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [showPerkModal, setShowPerkModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showCampaignModal, setShowCampaignModal] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -259,7 +260,7 @@ export function DiscoverScreen() {
                         }`}
                       >
                         <div className="relative w-full h-56 bg-surface-2">
-                          <AuraImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                          <AuraImage src={item.image} alt={item.title} className="w-full h-full object-contain" />
                           {(outOfStock || item.badge) && (
                             <span
                               className={`absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
@@ -395,7 +396,7 @@ export function DiscoverScreen() {
                         <AuraImage
                           src={item.image}
                           alt={item.title}
-                          className="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0"
+                          className="w-16 h-16 rounded-md object-contain bg-surface-2 shrink-0"
                         />
                         <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
                           <span className="font-title text-title-md text-ink truncate">{item.title}</span>
@@ -487,6 +488,66 @@ export function DiscoverScreen() {
             )}
           </section>
         )}
+
+        {/* 6. Aura Campaign Film Editorial Spotlight */}
+        <section
+          aria-labelledby="campaign-film-heading"
+          className="rounded-xl border border-line bg-surface p-gutter-lg sm:p-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center"
+        >
+          <button
+            type="button"
+            onClick={() => setShowCampaignModal(true)}
+            className="md:col-span-6 relative aspect-video w-full rounded-lg overflow-hidden border border-line bg-surface-2 group cursor-pointer"
+          >
+            <video
+              src="/aura-promo-campaign.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="w-full h-full object-cover"
+            />
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-inverse/90 text-on-inverse px-gutter-md py-1.5 font-label text-label-sm shadow-sm group-hover:bg-primary transition-colors">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                play_arrow
+              </span>
+              <span>Watch with Sound</span>
+            </span>
+          </button>
+
+          <div className="md:col-span-6 flex flex-col gap-gutter-sm items-start">
+            <span className="rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-sm">
+              Aura Season Film · 22s Lookbook
+            </span>
+            <h2 id="campaign-film-heading" className="font-headline text-headline-md text-ink">
+              Curated by Aura. Paid with Paystack.
+            </h2>
+            <p className="text-body-md text-ink-2 text-pretty">
+              Explore the latest mulberry silk silhouettes, handcrafted gold jewelry, and seamless
+              one-tap Paystack checkout — delivered straight to your door.
+            </p>
+            <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button
+                type="button"
+                onClick={() => setShowCampaignModal(true)}
+                className="inline-flex items-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  play_circle
+                </span>
+                <span>Play Campaign Film</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('shop')}
+                className="rounded-full bg-surface-2 text-ink border border-line px-gutter-lg py-gutter-sm font-label text-label-md hover:border-primary cursor-pointer"
+              >
+                Shop Featured Looks
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Aura Gold Perk Details Modal */}
@@ -592,6 +653,78 @@ export function DiscoverScreen() {
               </span>
             </button>
             <AuthCard onSuccess={() => setShowAuthModal(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* Campaign Film Modal */}
+      {showCampaignModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="campaign-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur-[2px] p-gutter-md sm:p-gutter-xl"
+          onClick={() => setShowCampaignModal(false)}
+        >
+          <div
+            className="w-full max-w-4xl rounded-xl bg-surface border border-line overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-gutter-lg py-gutter-md border-b border-line flex items-center justify-between gap-gutter-md">
+              <div className="flex items-center gap-gutter-xs">
+                <img
+                  src="/assets/aistudio/Aura_Collections_Gold_Monogram_Logo_a081be99.png"
+                  alt="Aura Collections"
+                  className="w-6 h-6 rounded-full object-cover bg-inverse"
+                />
+                <h3 id="campaign-modal-title" className="font-title text-title-md text-ink">
+                  Aura Collections · Official Promotional Film
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close campaign video"
+                onClick={() => setShowCampaignModal(false)}
+                className="w-8 h-8 rounded-full bg-surface-2 text-ink flex items-center justify-center hover:bg-line cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+            <div className="bg-surface-2 aspect-video w-full">
+              <video
+                src="/aura-promo-campaign.mp4"
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain bg-surface"
+              />
+            </div>
+            <div className="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm bg-surface border-t border-line">
+              <span className="text-body-sm text-ink-2">
+                Use code <strong className="text-primary">AURA10</strong> at checkout for 10% off.
+              </span>
+              <div className="flex items-center gap-gutter-sm">
+                <a
+                  href="/aura-promo-campaign.mp4"
+                  download="aura-collections-promo.mp4"
+                  className="rounded-full bg-surface-2 text-ink border border-line px-gutter-md py-gutter-xs font-label text-label-md hover:border-primary"
+                >
+                  Download MP4
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCampaignModal(false);
+                    navigateTo('shop');
+                  }}
+                  className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-xs font-label text-label-md hover:opacity-90 cursor-pointer"
+                >
+                  Shop Collection
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -170,7 +170,7 @@ export function CartScreen() {
                     <AuraImage
                       src={item.image}
                       alt={item.title}
-                      className="w-16 h-20 rounded-md object-cover bg-surface-2"
+                      className="w-16 h-20 rounded-md object-contain bg-surface-2"
                     />
                   </button>
                   <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">

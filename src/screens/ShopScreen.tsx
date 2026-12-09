@@ -532,15 +532,17 @@ export function ShopScreen() {
                       alt={product.title}
                       className="w-full h-full object-cover"
                     />
-                    {product.badge && (
+                    {(outOfStock || product.badge) && (
                       <span
                         className={`absolute top-gutter-sm left-gutter-sm rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${
-                          product.badgeVariant === 'primary'
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-surface text-ink border border-line'
+                          outOfStock
+                            ? 'bg-inverse text-on-inverse'
+                            : product.badgeVariant === 'primary'
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface text-ink border border-line'
                         }`}
                       >
-                        {product.badge}
+                        {outOfStock ? 'Out of Stock' : product.badge}
                       </span>
                     )}
                     {compareMode && (
@@ -567,7 +569,9 @@ export function ShopScreen() {
                       <h3 className="font-title text-title-md text-ink hover:text-primary transition-colors">
                         {product.title}
                       </h3>
-                      <p className="text-body-sm text-ink-2">{product.subtitle}</p>
+                      <p className={`text-body-sm ${outOfStock ? 'text-danger font-label' : 'text-ink-2'}`}>
+                        {outOfStock ? 'Out of stock · Coming soon' : product.subtitle}
+                      </p>
                     </button>
 
                     <footer className="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
@@ -576,20 +580,20 @@ export function ShopScreen() {
                           {formatPrice(product.price)}
                         </span>
                         <span className="text-body-sm text-ink-2 tabular-nums">
-                          {product.ratingAvg.toFixed(1)} ★
+                          {outOfStock ? 'Restocking soon' : `${product.ratingAvg.toFixed(1)} ★`}
                         </span>
                       </div>
                       <button
                         type="button"
                         disabled={outOfStock}
                         onClick={() => handleQuickAdd(product)}
-                        className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           isAdded
                             ? 'bg-primary text-on-primary'
                             : 'bg-primary-soft text-primary hover:bg-primary hover:text-on-primary'
                         }`}
                       >
-                        {outOfStock ? 'Sold Out' : isAdded ? 'Added' : 'Quick Add'}
+                        {outOfStock ? 'Coming Soon' : isAdded ? 'Added' : 'Quick Add'}
                       </button>
                     </footer>
                   </div>
@@ -666,7 +670,7 @@ export function ShopScreen() {
                     }}
                     className="mt-auto rounded-full bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:opacity-90 disabled:opacity-40 cursor-pointer"
                   >
-                    {item.stockCount <= 0 ? 'Sold Out' : 'Add to Bag'}
+                    {item.stockCount <= 0 ? 'Out of Stock · Coming Soon' : 'Add to Bag'}
                   </button>
                 </div>
               ))}

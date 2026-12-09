@@ -51,7 +51,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
-import { DELIVERY_OPTIONS } from '../data/catalog';
+import { DELIVERY_OPTIONS, resolveCatalogImageUrl } from '../data/catalog';
 import {
   ActivityEvent,
   CartItem,
@@ -356,6 +356,29 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshCatalog();
+
+    const unsubProducts = onSnapshot(
+      query(collection(db, 'products'), limit(50)),
+      (snap) => {
+        const liveProducts: Product[] = snap.docs.map((d) => {
+          const data = d.data() as Omit<Product, 'id'>;
+          return {
+            id: d.id,
+            ...data,
+            image: resolveCatalogImageUrl(data.image, data.title || d.id),
+          };
+        });
+        setProducts(liveProducts);
+        setActiveProductId((cur) => {
+          if (cur && liveProducts.some((p) => p.id === cur)) return cur;
+          return liveProducts[0]?.id ?? '';
+        });
+        setCatalogLoading(false);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'products')
+    );
+
+    return unsubProducts;
   }, [refreshCatalog]);
 
   useEffect(() => {
@@ -852,21 +875,34 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     async (product: Product, size?: string, color?: string) => {
-      const chosenSize = size ?? product.defaultSize;
-      const chosenColor = color ?? product.defaultColor;
-      const existing = cart.find((c) => c.productId === product.id);
-      const nextQty = existing ? Math.min(50, existing.quantity + 1) : 1;
+      const liveProduct = products.find((p) => p.id === product.id) ?? product;
+      if (liveProduct.stockCount <= 0) {
+        showToast(`${liveProduct.title} is out of stock — coming soon`);
+        return;
+      }
+
+      const chosenSize = size ?? liveProduct.defaultSize;
+      const chosenColor = color ?? liveProduct.defaultColor;
+      const existing = cart.find((c) => c.productId === liveProduct.id);
+      if (existing && existing.quantity >= liveProduct.stockCount) {
+        showToast(`Only ${liveProduct.stockCount} available in stock for ${liveProduct.title}`);
+        return;
+      }
+
+      const nextQty = existing
+        ? Math.min(liveProduct.stockCount, 50, existing.quantity + 1)
+        : 1;
       const item: CartItem = {
-        productId: product.id,
-        title: product.title,
-        metaLine: `${product.shippingNote} · ${chosenColor}`,
+        productId: liveProduct.id,
+        title: liveProduct.title,
+        metaLine: `${liveProduct.shippingNote} · ${chosenColor}`,
         variantSummary:
           chosenSize === 'One Size' ? chosenColor : `Size ${chosenSize} · ${chosenColor}`,
         size: chosenSize,
         color: chosenColor,
-        price: product.price,
+        price: liveProduct.price,
         quantity: nextQty,
-        image: product.image,
+        image: liveProduct.image,
       };
 
       if (user) {
@@ -874,15 +910,15 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       } else {
         setGuestCart((prev) => {
           const next = existing
-            ? prev.map((p) => (p.productId === product.id ? item : p))
+            ? prev.map((p) => (p.productId === liveProduct.id ? item : p))
             : [...prev, item];
           saveGuestCart(next);
           return next;
         });
       }
-      showToast(`Added ${product.title} to your bag`);
+      showToast(`Added ${liveProduct.title} to your bag`);
     },
-    [cart, showToast, user]
+    [cart, products, showToast, user]
   );
 
   const updateCartQuantity = useCallback(
@@ -890,6 +926,19 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       const target = cart.find((c) => c.productId === productId);
       if (!target) return;
       const nextQty = target.quantity + delta;
+      const liveProduct = products.find((p) => p.id === productId);
+
+      if (delta > 0 && liveProduct) {
+        if (liveProduct.stockCount <= 0) {
+          showToast(`${liveProduct.title} is out of stock — coming soon`);
+          return;
+        }
+        if (nextQty > liveProduct.stockCount) {
+          showToast(`Only ${liveProduct.stockCount} left in stock for ${liveProduct.title}`);
+          return;
+        }
+      }
+
       if (user) {
         if (nextQty <= 0) {
           await deleteUserCartItem(user.uid, productId);
@@ -907,7 +956,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [cart, user]
+    [cart, products, showToast, user]
   );
 
   const removeFromCart = useCallback(
@@ -1016,6 +1065,20 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       }
       if (cart.length === 0) return null;
 
+      for (const c of cart) {
+        const liveProduct = products.find((p) => p.id === c.productId);
+        if (liveProduct && liveProduct.stockCount <= 0) {
+          const msg = `${liveProduct.title} is out of stock — coming soon.`;
+          showToast(msg);
+          throw new Error(msg);
+        }
+        if (liveProduct && c.quantity > liveProduct.stockCount) {
+          const msg = `Only ${liveProduct.stockCount} left in stock for ${liveProduct.title}.`;
+          showToast(msg);
+          throw new Error(msg);
+        }
+      }
+
       const shippingCost = selectedDeliveryOption.price;
       const tax = Math.round(cartSubtotal * 0.08 * 100) / 100;
       const total = Math.max(0, cartSubtotal - cartDiscount + shippingCost + tax);
@@ -1055,7 +1118,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       setActivity(freshAct);
       return order;
     },
-    [appliedPromo, cart, cartDiscount, cartSubtotal, currency, profile, selectedDeliveryOption, showToast, user]
+    [appliedPromo, cart, cartDiscount, cartSubtotal, currency, products, profile, selectedDeliveryOption, showToast, user]
   );
 
   const cancelOrder = useCallback(

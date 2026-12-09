@@ -21,6 +21,6 @@
 7. **Cross-User Address Scraping**: User B calling `list` on `/users/{userA}/addresses`.
 8. **ID Poisoning**: Creating `/orders/<2000-char-id>` or `/users/{uid}/cartItems/invalid$id`.
 9. **Client Timestamp Forgery**: Creating an order with `createdAt` backdated instead of `request.time`.
-10. **Non-Admin Product Mutation**: Regular customer attempting `create` or `update` on `/products/{productId}`.
+10. **Non-Admin Product Tampering**: Regular customer attempting `create` on `/products/{productId}`, modifying `price`/`title`, or increasing/negating `stockCount`.
 11. **Orphaned Review Creation**: Creating a review under `/products/nonexistent-id/reviews/r1`.
 12. **Blanket Order List Query**: Unscoped `list` on `/orders` by a non-admin user without `where('userId', '==', uid)`.

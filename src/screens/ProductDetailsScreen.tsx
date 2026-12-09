@@ -201,8 +201,14 @@ export function ProductDetailsScreen() {
           </div>
 
           <div className="flex flex-col gap-gutter-sm">
-            <span className="self-start rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md">
-              {activeProduct.badge || activeProduct.category}
+            <span
+              className={`self-start rounded-full px-gutter-md py-gutter-xs font-label text-label-md ${
+                outOfStock ? 'bg-inverse text-on-inverse' : 'bg-primary-soft text-primary'
+              }`}
+            >
+              {outOfStock
+                ? 'Out of Stock · Coming Soon'
+                : activeProduct.badge || activeProduct.category}
             </span>
             <h1
               id="product-title"
@@ -210,6 +216,11 @@ export function ProductDetailsScreen() {
             >
               {activeProduct.title}
             </h1>
+            <p className={`text-body-md ${outOfStock ? 'text-danger font-label' : 'text-ink-2'}`}>
+              {outOfStock
+                ? 'Out of stock · New restock coming soon'
+                : activeProduct.subtitle}
+            </p>
           </div>
 
           <div className="grid grid-cols-3 gap-gutter-md rounded-lg bg-surface-2 p-gutter-lg">
@@ -364,8 +375,14 @@ export function ProductDetailsScreen() {
             </li>
             <li className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
               <span className="text-body-md text-ink-2">Availability</span>
-              <span className="font-label text-label-lg text-ink text-right tabular-nums">
-                {activeProduct.stockCount > 0 ? `${activeProduct.stockCount} in stock` : 'Sold out'}
+              <span
+                className={`font-label text-label-lg text-right tabular-nums ${
+                  outOfStock ? 'text-danger' : 'text-ink'
+                }`}
+              >
+                {activeProduct.stockCount > 0
+                  ? `${activeProduct.stockCount} in stock`
+                  : 'Out of stock · Coming soon'}
               </span>
             </li>
           </ul>
@@ -376,9 +393,15 @@ export function ProductDetailsScreen() {
           <h2 id="craft-heading" className="font-headline text-headline-md text-ink">
             Design &amp; Craftsmanship
           </h2>
-          <p className="text-body-lg text-ink-2 text-pretty">
-            {activeProduct.craftsmanshipSummary}
-          </p>
+          {outOfStock ? (
+            <p className="text-body-lg text-danger font-label text-pretty">
+              Out of stock — this piece has sold out for now, and a fresh seasonal restock is coming soon.
+            </p>
+          ) : (
+            <p className="text-body-lg text-ink-2 text-pretty">
+              {activeProduct.craftsmanshipSummary}
+            </p>
+          )}
           <ul className="flex flex-col gap-gutter-sm pl-gutter-lg list-disc text-body-md text-ink">
             {activeProduct.craftsmanshipHighlights.map((bullet) => (
               <li key={bullet}>{bullet}</li>
@@ -515,7 +538,7 @@ export function ProductDetailsScreen() {
               <FancyCartIcon size={18} />
               <span className="tabular-nums">
                 {outOfStock
-                  ? 'Sold Out'
+                  ? 'Out of Stock · Coming Soon'
                   : `Add to Bag · ${formatPrice(activeProduct.price, { decimals: 0 })}`}
               </span>
             </button>

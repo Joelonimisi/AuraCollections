@@ -1,5 +1,6 @@
 import { BottomTabBar } from './components/BottomTabBar';
 import { CookieConsent } from './components/CookieConsent';
+import { EntryDropPopup } from './components/EntryDropPopup';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuraProvider, useAura } from './context/AuraContext';
 import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
@@ -27,6 +28,7 @@ function AuraShell() {
 
       {screen !== 'checkout' && <BottomTabBar />}
       <CookieConsent />
+      <EntryDropPopup />
 
       {toastMessage && (
         <div

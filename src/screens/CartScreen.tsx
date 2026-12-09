@@ -8,6 +8,7 @@ import { useAura } from '../context/AuraContext';
 export function CartScreen() {
   const {
     user,
+    products,
     points,
     annualSpend,
     cart,
@@ -35,6 +36,10 @@ export function CartScreen() {
   const estimatedShipping = cartSubtotal > 0 ? 15 : 0;
   const orderTotal = Math.max(0, cartSubtotal + estimatedShipping - cartDiscount);
   const earnedPoints = cartSubtotal > 0 ? Math.max(10, Math.round(cartSubtotal * 0.2)) : 0;
+  const hasStockIssue = cart.some((item) => {
+    const live = products.find((p) => p.id === item.productId);
+    return live ? live.stockCount <= 0 || item.quantity > live.stockCount : false;
+  });
 
   const handlePromoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,7 +153,11 @@ export function CartScreen() {
             </div>
           ) : (
             <ul className="flex flex-col gap-gutter-md">
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const live = products.find((p) => p.id === item.productId);
+                const isItemOutOfStock = live ? live.stockCount <= 0 : false;
+                const exceedsStock = live ? !isItemOutOfStock && item.quantity > live.stockCount : false;
+                return (
                 <li
                   key={item.productId}
                   className="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md"
@@ -172,7 +181,17 @@ export function CartScreen() {
                     >
                       {item.title}
                     </button>
-                    <span className="text-body-sm text-ink-2 truncate">{item.metaLine}</span>
+                    <span
+                      className={`text-body-sm truncate ${
+                        isItemOutOfStock || exceedsStock ? 'text-danger font-label' : 'text-ink-2'
+                      }`}
+                    >
+                      {isItemOutOfStock
+                        ? 'Out of stock · Coming soon'
+                        : exceedsStock && live
+                          ? `Only ${live.stockCount} left in stock — reduce quantity`
+                          : item.metaLine}
+                    </span>
                   </div>
 
                   {editMode ? (
@@ -208,7 +227,8 @@ export function CartScreen() {
                     </div>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -357,12 +377,12 @@ export function CartScreen() {
             </button>
             <button
               type="button"
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || hasStockIssue}
               onClick={() => navigateTo('checkout')}
               className="inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-40 transition-colors duration-state-change cursor-pointer disabled:cursor-not-allowed"
             >
               <FancyCartIcon size={18} />
-              <span>Proceed to Checkout</span>
+              <span>{hasStockIssue ? 'Update Unavailable Items' : 'Proceed to Checkout'}</span>
             </button>
           </div>
         </div>

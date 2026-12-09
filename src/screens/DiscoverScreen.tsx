@@ -247,35 +247,49 @@ export function DiscoverScreen() {
                   onScroll={handleCarouselScroll}
                   className="flex gap-gutter-lg overflow-x-auto snap-x snap-mandatory pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 no-scrollbar"
                 >
-                  {dailyDrops.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => navigateTo('product', { productId: item.id })}
-                      className="text-left snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change cursor-pointer"
-                    >
-                      <div className="relative w-full h-56 bg-surface-2">
-                        <AuraImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
-                        {item.badge && (
-                          <span
-                            className={`absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
-                              item.badgeVariant === 'primary'
-                                ? 'bg-primary text-on-primary'
-                                : 'bg-surface text-ink border border-line'
-                            }`}
-                          >
-                            {item.badge}
+                  {dailyDrops.map((item) => {
+                    const outOfStock = item.stockCount <= 0;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigateTo('product', { productId: item.id })}
+                        className={`text-left snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change cursor-pointer ${
+                          outOfStock ? 'opacity-85' : ''
+                        }`}
+                      >
+                        <div className="relative w-full h-56 bg-surface-2">
+                          <AuraImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                          {(outOfStock || item.badge) && (
+                            <span
+                              className={`absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
+                                outOfStock
+                                  ? 'bg-inverse text-on-inverse'
+                                  : item.badgeVariant === 'primary'
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface text-ink border border-line'
+                              }`}
+                            >
+                              {outOfStock ? 'Out of Stock' : item.badge}
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-gutter-lg flex items-center justify-between gap-gutter-md w-full">
+                          <div className="min-w-0 flex flex-col">
+                            <h3 className="font-title text-title-md text-ink truncate">{item.title}</h3>
+                            {outOfStock && (
+                              <span className="text-body-sm text-danger font-label">
+                                Out of stock · Coming soon
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                            {formatPrice(item.price)}
                           </span>
-                        )}
-                      </div>
-                      <div className="p-gutter-lg flex items-center justify-between gap-gutter-md w-full">
-                        <h3 className="font-title text-title-md text-ink truncate">{item.title}</h3>
-                        <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                          {formatPrice(item.price)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Page Dots */}
@@ -369,28 +383,37 @@ export function DiscoverScreen() {
               </div>
             ) : (
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                {trendingItems.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('product', { productId: item.id })}
-                      className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
-                    >
-                      <AuraImage
-                        src={item.image}
-                        alt={item.title}
-                        className="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0"
-                      />
-                      <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
-                        <span className="font-title text-title-md text-ink truncate">{item.title}</span>
-                        <span className="text-body-sm text-ink-2 truncate">{item.subtitle}</span>
-                      </div>
-                      <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                        {formatPrice(item.price)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {trendingItems.map((item) => {
+                  const outOfStock = item.stockCount <= 0;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('product', { productId: item.id })}
+                        className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
+                      >
+                        <AuraImage
+                          src={item.image}
+                          alt={item.title}
+                          className="w-16 h-16 rounded-md object-cover bg-surface-2 shrink-0"
+                        />
+                        <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                          <span className="font-title text-title-md text-ink truncate">{item.title}</span>
+                          <span
+                            className={`text-body-sm truncate ${
+                              outOfStock ? 'text-danger font-label' : 'text-ink-2'
+                            }`}
+                          >
+                            {outOfStock ? 'Out of stock · Coming soon' : item.subtitle}
+                          </span>
+                        </div>
+                        <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                          {formatPrice(item.price)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

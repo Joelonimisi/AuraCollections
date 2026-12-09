@@ -50,6 +50,7 @@ export function CheckoutScreen() {
     profile,
     updateProfile,
     resendVerificationEmail,
+    products,
     cart,
     cartCount,
     cartSubtotal,
@@ -223,6 +224,17 @@ export function CheckoutScreen() {
     if (cart.length === 0) {
       navigateTo('shop');
       return;
+    }
+    for (const c of cart) {
+      const live = products.find((p) => p.id === c.productId);
+      if (live && live.stockCount <= 0) {
+        setFormError(`${live.title} is now out of stock — coming soon. Please update your bag.`);
+        return;
+      }
+      if (live && c.quantity > live.stockCount) {
+        setFormError(`Only ${live.stockCount} left in stock for ${live.title}. Please adjust quantity in Cart.`);
+        return;
+      }
     }
     if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
       setFormError('Please complete all required shipping address fields.');

@@ -7,10 +7,12 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -660,41 +662,130 @@ export async function placeCustomerOrder(params: {
   }
 
   try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'orders', orderId), orderDoc);
-
-    for (const c of params.cart) {
-      batch.delete(doc(db, 'users', params.user.uid, 'cartItems', c.productId));
+    // Idempotency guard: prevent duplicate orders/stock deductions if the same verified Paystack reference is replayed
+    if (params.payment?.reference) {
+      const existingOrderSnap = await getDocs(
+        query(
+          collection(db, 'orders'),
+          where('userId', '==', params.user.uid),
+          where('paymentReference', '==', params.payment.reference),
+          limit(1)
+        )
+      );
+      if (!existingOrderSnap.empty) {
+        const d = existingOrderSnap.docs[0];
+        const data = d.data();
+        return {
+          id: d.id,
+          userId: String(data.userId || params.user.uid),
+          customerEmail: String(data.customerEmail || orderDoc.customerEmail),
+          customerName: String(data.customerName || orderDoc.customerName),
+          items: (data.items as OrderItemLine[]) || items,
+          itemsSummary: String(data.itemsSummary || orderDoc.itemsSummary),
+          subtotal: Number(data.subtotal ?? params.subtotal),
+          shippingCost: Number(data.shippingCost ?? params.shippingCost),
+          discount: Number(data.discount ?? params.discount),
+          tax: Number(data.tax ?? params.tax),
+          total: Number(data.total ?? params.total),
+          currency: (data.currency as CurrencyCode) || params.currency,
+          exchangeRate: Number(data.exchangeRate ?? exchangeRate),
+          chargedTotal: Number(data.chargedTotal ?? chargedTotal),
+          paymentProvider: 'paystack',
+          paymentReference: String(data.paymentReference || params.payment.reference),
+          paymentStatus: (data.paymentStatus as 'paid' | 'pending' | 'failed') || params.payment.status,
+          paymentChannel: String(data.paymentChannel || params.payment.channel),
+          promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
+          deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || params.deliveryOptionId,
+          deliveryMethod: String(data.deliveryMethod || orderDoc.deliveryMethod),
+          eta: String(data.eta || params.eta),
+          addressSummary: String(data.addressSummary || orderDoc.addressSummary),
+          status: (data.status as OrderStatus) || 'confirmed',
+          trackingNumber: String(data.trackingNumber || trackingNumber),
+          createdAtMs: tsToMs(data.createdAt),
+        };
+      }
     }
 
-    batch.update(doc(db, 'users', params.user.uid), {
-      points: params.profile.points + earnedPoints,
-      annualSpend: params.profile.annualSpend + params.total,
-      updatedAt: serverTimestamp(),
-    });
+    const qtyByProduct = new Map<string, { title: string; quantity: number }>();
+    for (const c of params.cart) {
+      const prev = qtyByProduct.get(c.productId);
+      qtyByProduct.set(c.productId, {
+        title: c.title,
+        quantity: (prev?.quantity ?? 0) + Math.max(1, Math.round(c.quantity)),
+      });
+    }
 
-    const actId = `act_${Date.now()}`;
-    batch.set(doc(db, 'users', params.user.uid, 'activity', actId), {
-      actor: clampStr(params.customerName, 80),
-      action: clampStr(`placed ${orderId} (${itemsSummary}) and earned ${earnedPoints} pts`, 240),
-      dotColor: 'primary',
-      createdAt: serverTimestamp(),
-    });
+    await runTransaction(db, async (tx) => {
+      // Phase 1: Read all product docs & user doc before any writes
+      const productEntries: Array<{
+        productId: string;
+        nextStock: number;
+      }> = [];
 
-    const notifId = `notif_${Date.now()}`;
-    batch.set(doc(db, 'users', params.user.uid, 'notifications', notifId), {
-      title: `Order ${orderId} Confirmed`,
-      body: clampStr(
-        `${itemsSummary} · Charged ${formatCurrencyValue(params.total, params.currency)} (${params.deliveryMethod})`,
-        400
-      ),
-      kind: 'order',
-      read: false,
-      orderId,
-      createdAt: serverTimestamp(),
-    });
+      for (const [productId, req] of qtyByProduct.entries()) {
+        const prodRef = doc(db, 'products', productId);
+        const prodSnap = await tx.get(prodRef);
+        if (!prodSnap.exists()) {
+          throw new Error(`"${req.title}" is no longer available in the catalog.`);
+        }
+        const prodData = prodSnap.data();
+        const currentStock = Number(prodData.stockCount ?? 0);
+        const liveTitle = String(prodData.title || req.title);
 
-    await batch.commit();
+        if (currentStock <= 0) {
+          throw new Error(`"${liveTitle}" is out of stock — coming soon.`);
+        }
+        if (currentStock < req.quantity) {
+          throw new Error(`Only ${currentStock} left in stock for "${liveTitle}".`);
+        }
+
+        productEntries.push({
+          productId,
+          nextStock: currentStock - req.quantity,
+        });
+      }
+
+      // Phase 2: Atomic writes — create order, decrement stock, clear cart, update loyalty & feed
+      tx.set(doc(db, 'orders', orderId), orderDoc);
+
+      for (const entry of productEntries) {
+        tx.update(doc(db, 'products', entry.productId), {
+          stockCount: entry.nextStock,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      for (const c of params.cart) {
+        tx.delete(doc(db, 'users', params.user.uid, 'cartItems', c.productId));
+      }
+
+      tx.update(doc(db, 'users', params.user.uid), {
+        points: params.profile.points + earnedPoints,
+        annualSpend: params.profile.annualSpend + params.total,
+        updatedAt: serverTimestamp(),
+      });
+
+      const actId = `act_${Date.now()}`;
+      tx.set(doc(db, 'users', params.user.uid, 'activity', actId), {
+        actor: clampStr(params.customerName, 80),
+        action: clampStr(`placed ${orderId} (${itemsSummary}) and earned ${earnedPoints} pts`, 240),
+        dotColor: 'primary',
+        createdAt: serverTimestamp(),
+      });
+
+      const notifId = `notif_${Date.now()}`;
+      tx.set(doc(db, 'users', params.user.uid, 'notifications', notifId), {
+        title: `Order ${orderId} Confirmed`,
+        body: clampStr(
+          `${itemsSummary} · Charged ${formatCurrencyValue(params.total, params.currency)} (${params.deliveryMethod})`,
+          400
+        ),
+        kind: 'order',
+        read: false,
+        orderId,
+        createdAt: serverTimestamp(),
+      });
+    });
 
     return {
       id: orderId,
@@ -725,6 +816,14 @@ export async function placeCustomerOrder(params: {
       createdAtMs: Date.now(),
     };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('out of stock') ||
+        error.message.includes('left in stock') ||
+        error.message.includes('no longer available'))
+    ) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

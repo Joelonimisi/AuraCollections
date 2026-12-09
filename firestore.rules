@@ -340,7 +340,19 @@ service cloud.firestore {
       allow get: if isValidId(productId);
       allow list: if true;
       allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) && incoming().updatedAt == request.time;
-      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isAuthenticatedUser()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'updatedAt'])
+            && incoming().stockCount >= 0
+            && incoming().stockCount < existing().stockCount
+            && existing().stockCount - incoming().stockCount <= 50
+          )
+        );
       allow delete: if isValidId(productId) && isAdmin();
 
       match /reviews/{reviewId} {

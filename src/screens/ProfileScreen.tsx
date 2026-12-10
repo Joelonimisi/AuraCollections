@@ -21,6 +21,18 @@ function statusIconFor(status: OrderStatus): string {
   }
 }
 
+const ORDER_PROGRESS_STEPS: { status: Exclude<OrderStatus, 'cancelled'>; label: string; icon: string }[] = [
+  { status: 'confirmed', label: 'Confirmed', icon: 'receipt_long' },
+  { status: 'preparing', label: 'Preparing', icon: 'inventory_2' },
+  { status: 'shipped', label: 'Shipped', icon: 'local_shipping' },
+  { status: 'delivered', label: 'Delivered', icon: 'check_circle' },
+];
+
+function getOrderStepIndex(status: OrderStatus): number {
+  const idx = ORDER_PROGRESS_STEPS.findIndex((s) => s.status === status);
+  return idx >= 0 ? idx : 0;
+}
+
 export function ProfileScreen() {
   const {
     authReady,
@@ -55,19 +67,41 @@ export function ProfileScreen() {
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [supportOrderId, setSupportOrderId] = useState<string | undefined>(undefined);
   const [cancelling, setCancelling] = useState(false);
+  const [orderLookupQuery, setOrderLookupQuery] = useState('');
 
   const q = searchQuery.trim().toLowerCase();
+  const lookupQ = orderLookupQuery.trim().toLowerCase();
   const isGoldMember = points >= 500 || annualSpend >= 1000;
 
   const filteredOrders = useMemo(() => {
-    if (!q) return orders;
+    const activeQ = lookupQ || q;
+    if (!activeQ) return orders;
     return orders.filter(
       (o) =>
-        o.itemsSummary.toLowerCase().includes(q) ||
-        o.id.toLowerCase().includes(q) ||
-        o.status.toLowerCase().includes(q)
+        o.itemsSummary.toLowerCase().includes(activeQ) ||
+        o.id.toLowerCase().includes(activeQ) ||
+        o.trackingNumber.toLowerCase().includes(activeQ) ||
+        o.status.toLowerCase().includes(activeQ)
     );
-  }, [orders, q]);
+  }, [lookupQ, orders, q]);
+
+  const handleTrackLookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = orderLookupQuery.trim().toLowerCase();
+    if (!raw) return;
+    const exactMatch = orders.find(
+      (o) =>
+        o.id.toLowerCase() === raw ||
+        o.trackingNumber.toLowerCase() === raw ||
+        o.id.toLowerCase().includes(raw) ||
+        o.trackingNumber.toLowerCase().includes(raw)
+    );
+    if (exactMatch) {
+      setSelectedOrder(exactMatch);
+    } else {
+      showToast('No matching order ID or tracking number found');
+    }
+  };
 
   const filteredWishlist = useMemo(() => {
     if (!q) return wishlist;
@@ -233,47 +267,86 @@ export function ProfileScreen() {
             </button>
           </div>
 
+          {orders.length > 0 && (
+            <form onSubmit={handleTrackLookup} className="flex items-center gap-gutter-sm">
+              <label className="relative flex items-center flex-1">
+                <span className="sr-only">Track order by ID or tracking number</span>
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[18px] text-ink-2 absolute left-gutter-md pointer-events-none"
+                >
+                  local_shipping
+                </span>
+                <input
+                  type="search"
+                  value={orderLookupQuery}
+                  onChange={(e) => setOrderLookupQuery(e.target.value)}
+                  placeholder="Lookup Order ID (ORD-...) or Tracking #"
+                  className="w-full rounded-full bg-surface-2 border border-line pl-10 pr-gutter-md py-gutter-xs text-body-sm text-ink placeholder:text-ink-2 focus:outline-none focus:border-primary focus:bg-surface"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={!orderLookupQuery.trim()}
+                className="shrink-0 rounded-full bg-primary-soft text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-primary hover:text-on-primary disabled:opacity-45 transition-colors cursor-pointer"
+              >
+                Track
+              </button>
+            </form>
+          )}
+
           {filteredOrders.length === 0 ? (
             <div className="rounded-lg border border-line bg-surface-2 p-gutter-xl text-center flex flex-col items-center gap-gutter-xs">
-              <p className="font-title text-title-md text-ink">No orders yet</p>
+              <p className="font-title text-title-md text-ink">
+                {orders.length === 0 ? 'No orders yet' : 'No matching orders'}
+              </p>
               <p className="text-body-sm text-ink-2">
-                Completed orders and live courier tracking will appear here.
+                {orders.length === 0
+                  ? 'Completed orders and live courier tracking will appear here.'
+                  : 'Try another order ID, tracking number, or item name.'}
               </p>
             </div>
           ) : (
             <ul className="flex flex-col gap-gutter-md">
-              {filteredOrders.map((order) => (
-                <li key={order.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOrder(order)}
-                    className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
-                  >
-                    <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                        order.status !== 'cancelled'
-                          ? 'bg-primary-soft text-primary'
-                          : 'bg-surface-2 text-ink-2'
-                      }`}
+              {filteredOrders.map((order) => {
+                const stepIdx = getOrderStepIndex(order.status);
+                return (
+                  <li key={order.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(order)}
+                      className="w-full text-left flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md hover:border-primary transition-colors duration-state-change cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        {statusIconFor(order.status)}
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                          order.status !== 'cancelled'
+                            ? 'bg-primary-soft text-primary'
+                            : 'bg-surface-2 text-ink-2'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                          {statusIconFor(order.status)}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
+                        <span className="font-title text-title-md text-ink truncate">
+                          {order.itemsSummary}
+                        </span>
+                        <span className="text-body-sm text-ink-2 truncate">
+                          {order.id} ·{' '}
+                          {order.status === 'cancelled'
+                            ? 'Cancelled'
+                            : `Step ${stepIdx + 1}/4 (${ORDER_PROGRESS_STEPS[stepIdx].label})`}{' '}
+                          · {order.eta}
+                        </span>
+                      </div>
+                      <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
+                        {formatOrderChargedAmount(order, currency)}
                       </span>
-                    </div>
-                    <div className="flex flex-col gap-gutter-xs flex-1 min-w-0">
-                      <span className="font-title text-title-md text-ink truncate">
-                        {order.itemsSummary}
-                      </span>
-                      <span className="text-body-sm text-ink-2 truncate">
-                        {order.id} · {order.status} · {order.eta}
-                      </span>
-                    </div>
-                    <span className="font-label text-label-lg text-ink tabular-nums shrink-0">
-                      {formatOrderChargedAmount(order, currency)}
-                    </span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
@@ -642,6 +715,60 @@ export function ProfileScreen() {
                 </span>
               </button>
             </div>
+
+            {selectedOrder.status === 'cancelled' ? (
+              <div className="rounded-lg border border-danger/30 bg-danger/10 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm text-danger">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  cancel
+                </span>
+                <span className="font-label text-label-md">Order Cancelled</span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-gutter-xs" aria-label="Order progress">
+                <div className="grid grid-cols-4 gap-gutter-xs">
+                  {ORDER_PROGRESS_STEPS.map((step, idx) => {
+                    const currentIdx = getOrderStepIndex(selectedOrder.status);
+                    const reached = idx <= currentIdx;
+                    return (
+                      <div key={step.status} className="flex flex-col items-center gap-1 text-center">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors ${
+                            reached
+                              ? 'bg-primary text-on-primary border-primary'
+                              : 'bg-surface-2 text-ink-2 border-line'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            {step.icon}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-label text-[11px] ${
+                            reached ? 'text-primary' : 'text-ink-2'
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-surface-2 overflow-hidden">
+                  <div
+                    className={`h-full bg-primary transition-all duration-300 ${
+                      selectedOrder.status === 'delivered'
+                        ? 'w-full'
+                        : selectedOrder.status === 'shipped'
+                          ? 'w-3/4'
+                          : selectedOrder.status === 'preparing'
+                            ? 'w-2/4'
+                            : 'w-1/4'
+                    }`}
+                  />
+                </div>
+              </div>
+            )}
+
             <dl className="divide-y divide-line rounded-lg border border-line bg-surface-2">
               <div className="flex justify-between gap-2 px-gutter-md py-gutter-sm">
                 <dt className="text-body-sm text-ink-2">Status</dt>

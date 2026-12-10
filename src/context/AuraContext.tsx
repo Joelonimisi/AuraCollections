@@ -126,9 +126,10 @@ interface AuraContextValue {
   appliedPromo: PromoCode | null;
   applyPromoCode: (code: string) => Promise<{ ok: boolean; message: string }>;
   clearPromoCode: () => void;
-  addToCart: (product: Product, size?: string, color?: string) => Promise<void>;
+  addToCart: (product: Product, size?: string, color?: string, qty?: number) => Promise<void>;
   updateCartQuantity: (productId: string, delta: number) => Promise<void>;
   removeFromCart: (productId: string) => Promise<void>;
+  recentlyViewedIds: string[];
 
   selectedDeliveryId: DeliveryOption['id'];
   setSelectedDeliveryId: (id: DeliveryOption['id']) => void;
@@ -193,6 +194,28 @@ interface AuraContextValue {
 }
 
 const GUEST_CART_KEY = 'aura_guest_cart_v1';
+const RECENTLY_VIEWED_KEY = 'aura_recently_viewed_v1';
+
+function loadRecentlyViewed(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentlyViewed(ids: string[]) {
+  try {
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(ids.slice(0, 8)));
+  } catch {
+    // ignore
+  }
+}
 
 function loadGuestCart(): CartItem[] {
   try {
@@ -337,6 +360,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   const [shopCategory, setShopCategory] = useState<string>('All Items');
   const [shopCollectionId, setShopCollectionId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(loadRecentlyViewed);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -937,6 +961,16 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     [activeProductId, products]
   );
 
+  useEffect(() => {
+    if (screen !== 'product' || !activeProduct?.id) return;
+    setRecentlyViewedIds((prev) => {
+      if (prev[0] === activeProduct.id) return prev;
+      const next = [activeProduct.id, ...prev.filter((id) => id !== activeProduct.id)].slice(0, 8);
+      saveRecentlyViewed(next);
+      return next;
+    });
+  }, [activeProduct?.id, screen]);
+
   const cart = user ? userCart : guestCart;
 
   const cartCount = useMemo(
@@ -992,13 +1026,14 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addToCart = useCallback(
-    async (product: Product, size?: string, color?: string) => {
+    async (product: Product, size?: string, color?: string, qty = 1) => {
       const liveProduct = products.find((p) => p.id === product.id) ?? product;
       if (liveProduct.stockCount <= 0) {
         showToast(`${liveProduct.title} is out of stock — coming soon`);
         return;
       }
 
+      const requestedDelta = Math.max(1, Math.min(50, Math.round(qty)));
       const chosenSize = size ?? liveProduct.defaultSize;
       const chosenColor = color ?? liveProduct.defaultColor;
       const existing = cart.find((c) => c.productId === liveProduct.id);
@@ -1008,8 +1043,8 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       }
 
       const nextQty = existing
-        ? Math.min(liveProduct.stockCount, 50, existing.quantity + 1)
-        : 1;
+        ? Math.min(liveProduct.stockCount, 50, existing.quantity + requestedDelta)
+        : Math.min(liveProduct.stockCount, 50, requestedDelta);
       const item: CartItem = {
         productId: liveProduct.id,
         title: liveProduct.title,
@@ -1034,7 +1069,11 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
           return next;
         });
       }
-      showToast(`Added ${liveProduct.title} to your bag`);
+      showToast(
+        requestedDelta > 1
+          ? `Added ${requestedDelta} × ${liveProduct.title} to your bag`
+          : `Added ${liveProduct.title} to your bag`
+      );
     },
     [cart, products, showToast, user]
   );
@@ -1334,6 +1373,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     addToCart,
     updateCartQuantity,
     removeFromCart,
+    recentlyViewedIds,
     selectedDeliveryId,
     setSelectedDeliveryId,
     selectedDeliveryOption,

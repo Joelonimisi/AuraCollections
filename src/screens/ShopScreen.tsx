@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
+import { StorefrontFooter } from '../components/StorefrontFooter';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
 import { Product } from '../types/aura';
@@ -31,6 +32,8 @@ export function ShopScreen() {
     shopCollectionId,
     setShopCollectionId,
     addToCart,
+    isProductWishlisted,
+    toggleWishlist,
     formatPrice,
     showToast,
   } = useAura();
@@ -39,6 +42,7 @@ export function ShopScreen() {
   const [sortMode, setSortMode] = useState<SortMode>('Curated');
   const [showAttributeFilters, setShowAttributeFilters] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string>('All');
+  const [onSaleOnly, setOnSaleOnly] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
@@ -60,6 +64,11 @@ export function ShopScreen() {
     return collections.find((c) => c.id === shopCollectionId)?.title ?? null;
   }, [collections, shopCollectionId]);
 
+  const saleCount = useMemo(
+    () => products.filter((p) => p.compareAtPrice && p.compareAtPrice > p.price).length,
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = (localFilter || searchQuery).trim().toLowerCase();
 
@@ -67,7 +76,7 @@ export function ShopScreen() {
       if (shopCollectionId) {
         return p.collectionIds.includes(shopCollectionId);
       }
-      if (shopCategory === 'All Items' && !q) {
+      if (shopCategory === 'All Items' && !q && !onSaleOnly) {
         return p.inShopGrid;
       }
       return true;
@@ -75,6 +84,10 @@ export function ShopScreen() {
 
     if (shopCategory !== 'All Items') {
       base = base.filter((p) => p.category === shopCategory);
+    }
+
+    if (onSaleOnly) {
+      base = base.filter((p) => Boolean(p.compareAtPrice && p.compareAtPrice > p.price));
     }
 
     if (selectedSize !== 'All') {
@@ -99,7 +112,16 @@ export function ShopScreen() {
       sorted.sort((a, b) => b.ratingAvg - a.ratingAvg);
     }
     return sorted;
-  }, [localFilter, products, searchQuery, selectedSize, shopCategory, shopCollectionId, sortMode]);
+  }, [
+    localFilter,
+    onSaleOnly,
+    products,
+    searchQuery,
+    selectedSize,
+    shopCategory,
+    shopCollectionId,
+    sortMode,
+  ]);
 
   const handleQuickAdd = async (product: Product) => {
     if (product.stockCount <= 0) {
@@ -156,6 +178,7 @@ export function ShopScreen() {
   const handleSaveFilter = () => {
     const parts = [
       shopCategory !== 'All Items' ? shopCategory : null,
+      onSaleOnly ? 'On Sale' : null,
       activeCollectionTitle,
       localFilter.trim() ? `"${localFilter.trim()}"` : null,
       sortMode !== 'Curated' ? sortMode : null,
@@ -294,6 +317,21 @@ export function ShopScreen() {
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={onSaleOnly}
+            onClick={() => setOnSaleOnly((v) => !v)}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-full px-gutter-lg py-gutter-sm font-label text-label-md transition-colors duration-state-change whitespace-nowrap cursor-pointer ${
+              onSaleOnly
+                ? 'bg-primary text-on-primary'
+                : 'bg-primary-soft text-primary border border-primary/25 hover:bg-primary hover:text-on-primary'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              local_offer
+            </span>
+            <span>On Sale{saleCount > 0 ? ` (${saleCount})` : ''}</span>
+          </button>
         </section>
 
         {/* 3. List Toolbar */}
@@ -427,6 +465,7 @@ export function ShopScreen() {
                 onClick={() => {
                   setShopCategory('All Items');
                   setShopCollectionId(null);
+                  setOnSaleOnly(false);
                   setLocalFilter('');
                   setSearchQuery('');
                   setSelectedSize('All');
@@ -497,6 +536,7 @@ export function ShopScreen() {
                 onClick={() => {
                   setShopCategory('All Items');
                   setShopCollectionId(null);
+                  setOnSaleOnly(false);
                   setLocalFilter('');
                   setSearchQuery('');
                   setSelectedSize('All');
@@ -510,6 +550,7 @@ export function ShopScreen() {
             filteredProducts.map((product) => {
               const isAdded = recentlyAddedId === product.id;
               const isCompared = compareIds.includes(product.id);
+              const wishlisted = isProductWishlisted(product.id);
               const outOfStock = product.stockCount <= 0;
               const hasDiscount = Boolean(
                 product.compareAtPrice && product.compareAtPrice > product.price
@@ -526,23 +567,26 @@ export function ShopScreen() {
                     isCompared ? 'border-2 border-primary' : 'border border-line'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      compareMode
-                        ? toggleCompareItem(product.id)
-                        : navigateTo('product', { productId: product.id })
-                    }
-                    className="relative block w-full aspect-square bg-surface-2 text-left cursor-pointer"
-                  >
-                    <AuraImage
-                      src={product.image}
-                      alt={product.title}
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="relative w-full aspect-square bg-surface-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        compareMode
+                          ? toggleCompareItem(product.id)
+                          : navigateTo('product', { productId: product.id })
+                      }
+                      aria-label={compareMode ? `Select ${product.title} to compare` : `View ${product.title}`}
+                      className="block w-full h-full text-left cursor-pointer"
+                    >
+                      <AuraImage
+                        src={product.image}
+                        alt={product.title}
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
                     {(outOfStock || product.badge) && (
                       <span
-                        className={`absolute top-gutter-sm left-gutter-sm rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${
+                        className={`pointer-events-none absolute top-gutter-sm left-gutter-sm rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${
                           outOfStock
                             ? 'bg-inverse text-on-inverse'
                             : product.badgeVariant === 'primary'
@@ -554,13 +598,32 @@ export function ShopScreen() {
                       </span>
                     )}
                     {hasDiscount && !outOfStock && discountPct > 0 && !compareMode && (
-                      <span className="absolute top-gutter-sm right-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
+                      <span className="pointer-events-none absolute bottom-gutter-sm left-gutter-sm rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
                         -{discountPct}%
                       </span>
                     )}
-                    {compareMode && (
+                    {!compareMode ? (
+                      <button
+                        type="button"
+                        aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+                        aria-pressed={wishlisted}
+                        onClick={() => toggleWishlist(product)}
+                        className={`absolute top-gutter-sm right-gutter-sm w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                          wishlisted
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface/90 text-ink border-line hover:text-primary'
+                        }`}
+                      >
+                        <span
+                          className={`material-symbols-outlined text-[18px] ${wishlisted ? 'filled' : ''}`}
+                          aria-hidden="true"
+                        >
+                          favorite
+                        </span>
+                      </button>
+                    ) : (
                       <span
-                        className={`absolute top-gutter-sm right-gutter-sm w-6 h-6 rounded-full flex items-center justify-center border ${
+                        className={`pointer-events-none absolute top-gutter-sm right-gutter-sm w-6 h-6 rounded-full flex items-center justify-center border ${
                           isCompared
                             ? 'bg-primary text-on-primary border-primary'
                             : 'bg-surface text-ink border-line'
@@ -571,7 +634,7 @@ export function ShopScreen() {
                         </span>
                       </span>
                     )}
-                  </button>
+                  </div>
 
                   <div className="p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
                     <button
@@ -622,6 +685,8 @@ export function ShopScreen() {
             })
           )}
         </section>
+
+        <StorefrontFooter />
       </main>
 
       {/* Compare Modal */}

@@ -9,6 +9,8 @@ import { AuthCard } from './AuthCard';
 interface SupportCenterModalProps {
   onClose: () => void;
   initialOrderId?: string;
+  initialCategory?: SupportCategory;
+  initialSubject?: string;
 }
 
 const CATEGORIES: SupportCategory[] = [
@@ -19,7 +21,12 @@ const CATEGORIES: SupportCategory[] = [
   'Account & Billing',
 ];
 
-export function SupportCenterModal({ onClose, initialOrderId }: SupportCenterModalProps) {
+export function SupportCenterModal({
+  onClose,
+  initialOrderId,
+  initialCategory,
+  initialSubject,
+}: SupportCenterModalProps) {
   const {
     user,
     profile,
@@ -30,17 +37,19 @@ export function SupportCenterModal({ onClose, initialOrderId }: SupportCenterMod
     showToast,
   } = useAura();
 
-  const [view, setView] = useState<'list' | 'new' | 'thread'>(initialOrderId ? 'new' : 'list');
+  const [view, setView] = useState<'list' | 'new' | 'thread'>(
+    initialOrderId || initialSubject ? 'new' : 'list'
+  );
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [replyBody, setReplyBody] = useState('');
   const [sending, setSending] = useState(false);
 
   const [category, setCategory] = useState<SupportCategory>(
-    initialOrderId ? 'Order Issue' : 'Shipping & Delivery'
+    initialCategory ?? (initialOrderId ? 'Order Issue' : 'Shipping & Delivery')
   );
   const [orderId, setOrderId] = useState(initialOrderId || '');
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(initialSubject || '');
   const [description, setDescription] = useState('');
 
   useEffect(() => {

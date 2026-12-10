@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
 import { AuthCard } from '../components/AuthCard';
+import { StorefrontFooter } from '../components/StorefrontFooter';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
+import { Product } from '../types/aura';
 
 const DISCOVER_CHIPS = ['Curated', 'Daily Drops', 'New York', 'Gold Tier', 'Sustainable'] as const;
 type DiscoverChip = (typeof DISCOVER_CHIPS)[number];
@@ -20,6 +22,9 @@ export function DiscoverScreen() {
     seedCatalogAsAdmin,
     navigateTo,
     searchQuery,
+    recentlyViewedIds,
+    isProductWishlisted,
+    toggleWishlist,
     formatPrice,
   } = useAura();
   const [selectedChip, setSelectedChip] = useState<DiscoverChip>('Curated');
@@ -37,6 +42,14 @@ export function DiscoverScreen() {
     const drops = products.filter((p) => p.inDiscoverDrops);
     return drops.length > 0 ? drops : products.slice(0, 4);
   }, [products]);
+
+  const recentlyViewedProducts = useMemo(
+    () =>
+      recentlyViewedIds
+        .map((id) => products.find((p) => p.id === id))
+        .filter((p): p is Product => Boolean(p)),
+    [products, recentlyViewedIds]
+  );
 
   const trendingItems = useMemo(() => {
     const base = products.filter((p) => p.inTrendingToday || selectedChip !== 'Curated');
@@ -250,6 +263,7 @@ export function DiscoverScreen() {
                 >
                   {dailyDrops.map((item) => {
                     const outOfStock = item.stockCount <= 0;
+                    const wishlisted = isProductWishlisted(item.id);
                     const hasDiscount = Boolean(
                       item.compareAtPrice && item.compareAtPrice > item.price
                     );
@@ -259,19 +273,24 @@ export function DiscoverScreen() {
                         )
                       : 0;
                     return (
-                      <button
+                      <article
                         key={item.id}
-                        type="button"
-                        onClick={() => navigateTo('product', { productId: item.id })}
-                        className={`text-left snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change cursor-pointer ${
+                        className={`snap-start shrink-0 w-[82%] sm:w-[320px] rounded-lg bg-surface border border-line overflow-hidden flex flex-col hover:border-primary transition-colors duration-state-change ${
                           outOfStock ? 'opacity-85' : ''
                         }`}
                       >
                         <div className="relative w-full h-56 bg-surface-2">
-                          <AuraImage src={item.image} alt={item.title} className="w-full h-full object-contain" />
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('product', { productId: item.id })}
+                            className="block w-full h-full cursor-pointer"
+                            aria-label={`View ${item.title}`}
+                          >
+                            <AuraImage src={item.image} alt={item.title} className="w-full h-full object-contain" />
+                          </button>
                           {(outOfStock || item.badge) && (
                             <span
-                              className={`absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
+                              className={`pointer-events-none absolute top-gutter-md left-gutter-md rounded-full px-gutter-md py-gutter-xs font-label text-label-sm ${
                                 outOfStock
                                   ? 'bg-inverse text-on-inverse'
                                   : item.badgeVariant === 'primary'
@@ -282,13 +301,35 @@ export function DiscoverScreen() {
                               {outOfStock ? 'Out of Stock' : item.badge}
                             </span>
                           )}
+                          <button
+                            type="button"
+                            aria-label={wishlisted ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`}
+                            aria-pressed={wishlisted}
+                            onClick={() => toggleWishlist(item)}
+                            className={`absolute top-gutter-md right-gutter-md w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                              wishlisted
+                                ? 'bg-primary text-on-primary border-primary'
+                                : 'bg-surface/90 text-ink border-line hover:text-primary'
+                            }`}
+                          >
+                            <span
+                              className={`material-symbols-outlined text-[18px] ${wishlisted ? 'filled' : ''}`}
+                              aria-hidden="true"
+                            >
+                              favorite
+                            </span>
+                          </button>
                           {hasDiscount && !outOfStock && discountPct > 0 && (
-                            <span className="absolute top-gutter-md right-gutter-md rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
+                            <span className="pointer-events-none absolute bottom-gutter-md left-gutter-md rounded-full bg-primary text-on-primary px-gutter-sm py-0.5 font-label text-label-sm tabular-nums">
                               -{discountPct}%
                             </span>
                           )}
                         </div>
-                        <div className="p-gutter-lg flex items-center justify-between gap-gutter-md w-full">
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('product', { productId: item.id })}
+                          className="text-left p-gutter-lg flex items-center justify-between gap-gutter-md w-full cursor-pointer"
+                        >
                           <div className="min-w-0 flex flex-col">
                             <h3 className="font-title text-title-md text-ink truncate">{item.title}</h3>
                             {outOfStock && (
@@ -307,8 +348,8 @@ export function DiscoverScreen() {
                               </span>
                             )}
                           </div>
-                        </div>
-                      </button>
+                        </button>
+                      </article>
                     );
                   })}
                 </div>
@@ -578,6 +619,68 @@ export function DiscoverScreen() {
             </div>
           </div>
         </section>
+        {/* 7. Recently Viewed Pieces */}
+        {recentlyViewedProducts.length > 0 && (
+          <section aria-labelledby="discover-recent-heading" className="flex flex-col gap-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 id="discover-recent-heading" className="font-headline text-headline-md text-ink">
+                  Recently Viewed
+                </h2>
+                <p className="text-body-sm text-ink-2">
+                  Pick up right where you left off across your latest views
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTo('shop')}
+                className="font-label text-label-lg text-primary hover:underline shrink-0 cursor-pointer"
+              >
+                Browse Shop
+              </button>
+            </div>
+            <div className="flex gap-gutter-md overflow-x-auto pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 no-scrollbar">
+              {recentlyViewedProducts.map((item) => {
+                const hasDiscount = Boolean(
+                  item.compareAtPrice && item.compareAtPrice > item.price
+                );
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateTo('product', { productId: item.id })}
+                    className="text-left shrink-0 w-44 sm:w-48 rounded-lg border border-line bg-surface overflow-hidden hover:border-primary transition-colors cursor-pointer flex flex-col"
+                  >
+                    <div className="w-full h-36 bg-surface-2">
+                      <AuraImage
+                        src={item.image}
+                        alt={item.title}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="p-gutter-sm flex flex-col gap-0.5">
+                      <span className="font-title text-title-sm text-ink truncate">
+                        {item.title}
+                      </span>
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
+                        <span className="font-label text-label-md text-primary tabular-nums">
+                          {formatPrice(item.price)}
+                        </span>
+                        {hasDiscount && item.compareAtPrice && (
+                          <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                            {formatPrice(item.compareAtPrice)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <StorefrontFooter />
       </main>
 
       {/* Aura Gold Perk Details Modal */}

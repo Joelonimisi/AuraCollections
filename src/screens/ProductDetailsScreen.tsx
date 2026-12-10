@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
 import { FancyCartIcon } from '../components/FancyCartIcon';
+import { SupportCenterModal } from '../components/SupportCenterModal';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
 import {
@@ -8,7 +9,7 @@ import {
   deleteProductReview,
   fetchProductReviews,
 } from '../lib/auraService';
-import { ProductReview } from '../types/aura';
+import { Product, ProductReview } from '../types/aura';
 
 export function ProductDetailsScreen() {
   const {
@@ -16,6 +17,7 @@ export function ProductDetailsScreen() {
     products,
     catalogLoading,
     activeProduct,
+    recentlyViewedIds,
     navigateTo,
     addToCart,
     isProductWishlisted,
@@ -26,12 +28,14 @@ export function ProductDetailsScreen() {
 
   const [selectedSize, setSelectedSize] = useState<string>(activeProduct?.defaultSize ?? 'One Size');
   const [selectedColor, setSelectedColor] = useState<string>(activeProduct?.defaultColor ?? '');
+  const [quantity, setQuantity] = useState(1);
   const [activeSlide, setActiveSlide] = useState(0);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showProductSupport, setShowProductSupport] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
 
@@ -39,6 +43,7 @@ export function ProductDetailsScreen() {
     if (!activeProduct) return;
     setSelectedSize(activeProduct.defaultSize);
     setSelectedColor(activeProduct.defaultColor);
+    setQuantity(1);
 
     let cancelled = false;
     setReviewsLoading(true);
@@ -61,6 +66,14 @@ export function ProductDetailsScreen() {
     if (curated.length >= 4) return curated;
     return products.filter((p) => p.id !== activeProduct.id).slice(0, 5);
   }, [activeProduct, products]);
+
+  const recentlyViewedOthers = useMemo(() => {
+    if (!activeProduct) return [];
+    return recentlyViewedIds
+      .filter((id) => id !== activeProduct.id)
+      .map((id) => products.find((p) => p.id === id))
+      .filter((p): p is Product => Boolean(p));
+  }, [activeProduct, products, recentlyViewedIds]);
 
   const handleShare = async () => {
     if (!activeProduct) return;
@@ -160,6 +173,8 @@ export function ProductDetailsScreen() {
           100
       )
     : 0;
+  const maxPurchasableQty = Math.max(1, Math.min(50, activeProduct.stockCount));
+  const safeQuantity = Math.min(quantity, maxPurchasableQty);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -349,31 +364,67 @@ export function ProductDetailsScreen() {
           </section>
         )}
 
-        {/* 3. Product Specifications Property List */}
+        {/* 3. Product Specifications & Variant Options */}
         <section aria-labelledby="specs-heading" className="flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <h2 id="specs-heading" className="font-headline text-headline-md text-ink">
               Product Specifications
             </h2>
-            {activeProduct.sizeOptions.length > 1 && (
-              <div className="flex items-center gap-gutter-xs">
-                {activeProduct.sizeOptions.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setSelectedSize(sz)}
-                    className={`rounded-full px-gutter-md py-1 font-label text-label-md transition-colors cursor-pointer ${
-                      selectedSize === sz
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-2 text-ink border border-line hover:border-primary'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowProductSupport(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-surface-2 border border-line text-ink px-gutter-md py-1 font-label text-label-md hover:border-primary hover:text-primary transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                support_agent
+              </span>
+              <span>Ask Concierge</span>
+            </button>
           </div>
+
+          {(activeProduct.sizeOptions.length > 1 || activeProduct.colorOptions.length > 0) && (
+            <div className="rounded-lg border border-line bg-surface p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              {activeProduct.sizeOptions.length > 1 && (
+                <div className="flex flex-wrap items-center gap-gutter-xs">
+                  <span className="font-label text-label-md text-ink-2 mr-1">Size:</span>
+                  {activeProduct.sizeOptions.map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setSelectedSize(sz)}
+                      className={`rounded-full px-gutter-md py-1 font-label text-label-md transition-colors cursor-pointer ${
+                        selectedSize === sz
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-2 text-ink border border-line hover:border-primary'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {activeProduct.colorOptions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-gutter-xs">
+                  <span className="font-label text-label-md text-ink-2 mr-1">Colorway:</span>
+                  {activeProduct.colorOptions.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSelectedColor(color)}
+                      className={`rounded-full px-gutter-md py-1 font-label text-label-md transition-colors cursor-pointer ${
+                        selectedColor === color
+                          ? 'bg-inverse text-on-inverse'
+                          : 'bg-surface-2 text-ink border border-line hover:border-primary'
+                      }`}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
             <li className="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md">
@@ -540,51 +591,149 @@ export function ProductDetailsScreen() {
             </ul>
           )}
         </section>
+        {/* 6. Recently Viewed Shelf */}
+        {recentlyViewedOthers.length > 0 && (
+          <section aria-labelledby="product-recent-heading" className="flex flex-col gap-gutter-md">
+            <h2 id="product-recent-heading" className="font-headline text-headline-md text-ink">
+              Recently Viewed
+            </h2>
+            <div className="flex gap-gutter-md overflow-x-auto pb-gutter-xs -mx-gutter-lg px-gutter-lg sm:mx-0 sm:px-0 no-scrollbar">
+              {recentlyViewedOthers.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateTo('product', { productId: item.id })}
+                  className="text-left shrink-0 w-40 sm:w-44 rounded-lg border border-line bg-surface overflow-hidden hover:border-primary transition-colors cursor-pointer flex flex-col"
+                >
+                  <div className="w-full h-32 bg-surface-2">
+                    <AuraImage
+                      src={item.image}
+                      alt={item.title}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="p-gutter-sm flex flex-col gap-0.5">
+                    <span className="font-title text-title-sm text-ink truncate">{item.title}</span>
+                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                      <span className="font-label text-label-md text-primary tabular-nums">
+                        {formatPrice(item.price)}
+                      </span>
+                      {item.compareAtPrice && item.compareAtPrice > item.price && (
+                        <span className="text-body-sm text-ink-2 line-through tabular-nums">
+                          {formatPrice(item.compareAtPrice)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
-      {/* 6. Sticky Action Bar */}
+      {/* 7. Sticky Action Bar with Quantity Stepper & Buy Now */}
       <div className="fixed bottom-16 inset-x-0 z-20 bg-surface border-t border-line">
         <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-body-sm text-ink-2 sm:hidden">Price</span>
+          <div className="flex items-center justify-between gap-gutter-md">
             <div className="flex items-baseline gap-2">
               <span className="font-title text-title-lg text-ink tabular-nums">
-                {formatPrice(activeProduct.price)}
+                {formatPrice(activeProduct.price * safeQuantity)}
               </span>
               {hasDiscount && activeProduct.compareAtPrice && (
                 <span className="text-body-md text-ink-2 line-through tabular-nums">
-                  {formatPrice(activeProduct.compareAtPrice)}
+                  {formatPrice(activeProduct.compareAtPrice * safeQuantity)}
                 </span>
               )}
             </div>
+
+            {!outOfStock && (
+              <div
+                className="inline-flex items-center rounded-full border border-line bg-surface-2 p-0.5"
+                role="group"
+                aria-label="Quantity selector"
+              >
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={safeQuantity <= 1}
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-ink hover:bg-surface disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                <span className="w-7 text-center font-label text-label-md text-ink tabular-nums">
+                  {safeQuantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQuantity((q) => Math.min(maxPurchasableQty, q + 1))}
+                  disabled={safeQuantity >= maxPurchasableQty}
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-ink hover:bg-surface disabled:opacity-40 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-gutter-sm">
+
+          <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm">
             <button
               type="button"
+              aria-label={wishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
+              aria-pressed={wishlisted}
               onClick={() => toggleWishlist(activeProduct)}
-              className="inline-flex items-center justify-center rounded-full bg-primary-soft text-primary px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:bg-surface-2 transition-colors duration-state-change cursor-pointer"
+              className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-gutter-md sm:py-gutter-sm rounded-full inline-flex items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-state-change cursor-pointer shrink-0 ${
+                wishlisted
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-primary-soft text-primary hover:bg-surface-2'
+              }`}
             >
-              {wishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
+              <span
+                className={`material-symbols-outlined text-[18px] ${wishlisted ? 'filled' : ''}`}
+                aria-hidden="true"
+              >
+                favorite
+              </span>
+              <span className="hidden md:inline">{wishlisted ? 'Saved' : 'Save'}</span>
             </button>
+
             <button
               type="button"
               disabled={outOfStock}
               onClick={async () => {
-                await addToCart(activeProduct, selectedSize, selectedColor);
+                await addToCart(activeProduct, selectedSize, selectedColor, safeQuantity);
                 navigateTo('cart');
               }}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-xl py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-40 transition-colors duration-state-change cursor-pointer disabled:cursor-not-allowed"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-40 transition-colors duration-state-change cursor-pointer disabled:cursor-not-allowed"
             >
-              <FancyCartIcon size={18} />
-              <span className="tabular-nums">
-                {outOfStock
-                  ? 'Out of Stock · Coming Soon'
-                  : `Add to Bag · ${formatPrice(activeProduct.price, { decimals: 0 })}`}
-              </span>
+              <FancyCartIcon size={17} />
+              <span>{outOfStock ? 'Coming Soon' : 'Add to Bag'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={async () => {
+                await addToCart(activeProduct, selectedSize, selectedColor, safeQuantity);
+                navigateTo('checkout');
+              }}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center rounded-full bg-inverse text-on-inverse px-gutter-md sm:px-gutter-lg py-gutter-sm sm:py-gutter-md font-label text-label-md whitespace-nowrap hover:opacity-90 disabled:opacity-40 transition-colors duration-state-change cursor-pointer disabled:cursor-not-allowed"
+            >
+              Buy Now
             </button>
           </div>
         </div>
       </div>
+
+      {showProductSupport && (
+        <SupportCenterModal
+          initialCategory="Product Question"
+          initialSubject={`Question about ${activeProduct.title}`}
+          onClose={() => setShowProductSupport(false)}
+        />
+      )}
     </div>
   );
 }

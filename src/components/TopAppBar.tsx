@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAura } from '../context/AuraContext';
 import { FancyCartIcon } from './FancyCartIcon';
 
@@ -10,6 +10,21 @@ interface TopAppBarProps {
 }
 
 const SITE_LOGO_SRC = '/assets/aistudio/Aura_Collections_Gold_Monogram_Logo_a081be99.png';
+
+const ANNOUNCEMENTS = [
+  {
+    text: 'Seasonal Edit & Sale Markdowns Live — Explore Now',
+    actionScreen: 'shop' as const,
+  },
+  {
+    text: 'Use code AURA10 at checkout for 10% off your bag',
+    actionScreen: 'cart' as const,
+  },
+  {
+    text: '2–4 day express dispatch · Track every order live in Profile',
+    actionScreen: 'profile' as const,
+  },
+];
 
 export function TopAppBar({
   mode = 'search',
@@ -37,6 +52,22 @@ export function TopAppBar({
   } = useAura();
   const inputRef = useRef<HTMLInputElement>(null);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem('aura_announcement_closed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [announcementIdx, setAnnouncementIdx] = useState(0);
+
+  useEffect(() => {
+    if (mode !== 'search' || bannerDismissed) return;
+    const id = window.setInterval(() => {
+      setAnnouncementIdx((prev) => (prev + 1) % ANNOUNCEMENTS.length);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [bannerDismissed, mode]);
 
   if (mode === 'modal') {
     return (
@@ -93,8 +124,40 @@ export function TopAppBar({
     }
   };
 
+  const activeAnnouncement = ANNOUNCEMENTS[announcementIdx];
+
   return (
     <>
+      {!bannerDismissed && (
+        <div className="bg-inverse text-on-inverse border-b border-line/15">
+          <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-1.5 flex items-center justify-between gap-gutter-sm">
+            <button
+              type="button"
+              onClick={() => navigateTo(activeAnnouncement.actionScreen)}
+              className="flex-1 text-center font-label text-label-sm sm:text-label-md text-on-inverse hover:text-primary-soft transition-colors truncate cursor-pointer"
+            >
+              {activeAnnouncement.text} →
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss announcement"
+              onClick={() => {
+                setBannerDismissed(true);
+                try {
+                  sessionStorage.setItem('aura_announcement_closed', '1');
+                } catch {
+                  // ignore
+                }
+              }}
+              className="text-on-inverse/70 hover:text-on-inverse flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
       <header className="sticky top-0 z-30 bg-surface border-b border-line">
         <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl h-16 flex items-center gap-gutter-sm sm:gap-gutter-md">
           <button

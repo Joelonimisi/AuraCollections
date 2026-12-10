@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useAura } from '../context/AuraContext';
+import { openCookiePreferences } from './CookieConsent';
+import { openLegalDocument } from './LegalDocumentModal';
 
 const FAQ_ITEMS = [
   {
@@ -24,23 +26,6 @@ const FAQ_ITEMS = [
   },
 ];
 
-type PolicySlug = 'shipping' | 'returns' | 'privacy';
-
-const POLICY_CONTENT: Record<PolicySlug, { title: string; body: string }> = {
-  shipping: {
-    title: 'Shipping & Dispatch Policy',
-    body: 'Orders confirmed before 2:00 PM local warehouse time are prepared the same business day. Standard dispatch takes 2–4 business days, while Overnight Express prioritizes next-business-day delivery. Tracking numbers are issued as soon as your parcel is dispatched.',
-  },
-  returns: {
-    title: 'Returns & Exchanges Policy',
-    body: 'Aura Collections accepts returns and size exchanges within 14 days of delivery on unworn garments and unused leather or home pieces in original packaging. Open any order in Profile and tap "Get Help with Order" to start a concierge return.',
-  },
-  privacy: {
-    title: 'Privacy & Data Security',
-    body: 'Your account profile, saved addresses, and order records are isolated to your verified account, and payments are processed through Paystack encrypted checkout without storing card credentials on our storefront. You can customize cookie preferences at any time below.',
-  },
-};
-
 export function StorefrontFooter() {
   const { user, profile, updateProfile, navigateTo, showToast } = useAura();
   const [emailInput, setEmailInput] = useState(user?.email || '');
@@ -53,7 +38,6 @@ export function StorefrontFooter() {
   });
   const [showFaqModal, setShowFaqModal] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [activePolicy, setActivePolicy] = useState<PolicySlug | null>(null);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,39 +146,71 @@ export function StorefrontFooter() {
 
             <div className="flex flex-col gap-gutter-xs items-start">
               <span className="font-label text-label-sm uppercase tracking-wider text-ink-2">
-                Policies
+                Policies &amp; Legal
               </span>
               <button
                 type="button"
-                onClick={() => setActivePolicy('shipping')}
+                onClick={() => openLegalDocument('privacy')}
+                className="text-ink hover:text-primary transition-colors cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalDocument('terms')}
+                className="text-ink hover:text-primary transition-colors cursor-pointer"
+              >
+                Terms of Service
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalDocument('shipping')}
                 className="text-ink hover:text-primary transition-colors cursor-pointer"
               >
                 Shipping &amp; Dispatch
               </button>
               <button
                 type="button"
-                onClick={() => setActivePolicy('returns')}
+                onClick={() => openLegalDocument('returns')}
                 className="text-ink hover:text-primary transition-colors cursor-pointer"
               >
                 Returns &amp; Exchanges
               </button>
               <button
                 type="button"
-                onClick={() => setActivePolicy('privacy')}
-                className="text-ink hover:text-primary transition-colors cursor-pointer"
-              >
-                Privacy &amp; Security
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent('aura:open-cookie-preferences'))
-                }
+                onClick={() => openCookiePreferences()}
                 className="text-ink-2 hover:text-primary transition-colors cursor-pointer"
               >
                 Cookie Preferences
               </button>
             </div>
+          </div>
+        </div>
+
+        <div className="border-t border-line pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-ink-2">
+          <span>&copy; {new Date().getFullYear()} Aura Collections. All rights reserved.</span>
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <button
+              type="button"
+              onClick={() => openLegalDocument('privacy')}
+              className="hover:text-primary underline-offset-2 hover:underline cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => openLegalDocument('terms')}
+              className="hover:text-primary underline-offset-2 hover:underline cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            <button
+              type="button"
+              onClick={() => openCookiePreferences()}
+              className="hover:text-primary underline-offset-2 hover:underline cursor-pointer"
+            >
+              Cookie Preferences
+            </button>
           </div>
         </div>
       </footer>
@@ -255,50 +271,6 @@ export function StorefrontFooter() {
                 );
               })}
             </ul>
-          </div>
-        </div>
-      )}
-
-      {/* Store Policy Modal */}
-      {activePolicy && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="policy-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-gutter-lg"
-          onClick={() => setActivePolicy(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-xl bg-surface border border-line p-gutter-xl flex flex-col gap-gutter-md shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-gutter-md">
-              <h3 id="policy-modal-title" className="font-headline text-headline-md text-ink">
-                {POLICY_CONTENT[activePolicy].title}
-              </h3>
-              <button
-                type="button"
-                aria-label="Close policy"
-                onClick={() => setActivePolicy(null)}
-                className="w-8 h-8 rounded-full bg-surface-2 text-ink flex items-center justify-center hover:bg-line cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  close
-                </span>
-              </button>
-            </div>
-            <p className="text-body-md text-ink-2 leading-relaxed">
-              {POLICY_CONTENT[activePolicy].body}
-            </p>
-            <div className="flex items-center justify-end gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setActivePolicy(null)}
-                className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"
-              >
-                Got it
-              </button>
-            </div>
           </div>
         </div>
       )}

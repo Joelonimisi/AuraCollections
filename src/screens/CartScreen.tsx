@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
 import { AuthCard } from '../components/AuthCard';
 import { FancyCartIcon } from '../components/FancyCartIcon';
+import { StorefrontFooter } from '../components/StorefrontFooter';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
 
@@ -369,6 +370,8 @@ export function CartScreen() {
             </div>
           </dl>
         </section>
+
+        <StorefrontFooter />
       </main>
 
       {/* 5. Sticky Action Bar */}

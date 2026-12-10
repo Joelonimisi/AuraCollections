@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
 import { AuthCard } from '../components/AuthCard';
 import { FancyCartIcon } from '../components/FancyCartIcon';
+import { StorefrontFooter } from '../components/StorefrontFooter';
 import { SupportCenterModal } from '../components/SupportCenterModal';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
@@ -139,6 +140,7 @@ export function ProfileScreen() {
             title="Sign in to your Aura Profile"
             subtitle="Access your saved wishlist, real-time order tracking, loyalty points, shipping addresses, and concierge support."
           />
+          <StorefrontFooter />
         </main>
       </div>
     );
@@ -682,6 +684,8 @@ export function ProfileScreen() {
             </li>
           </ul>
         </section>
+
+        <StorefrontFooter />
       </main>
 
       {/* Order Tracking Modal */}

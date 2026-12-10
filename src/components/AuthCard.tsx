@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAura } from '../context/AuraContext';
+import { openLegalDocument } from './LegalDocumentModal';
 
 interface AuthCardProps {
   title?: string;
@@ -22,6 +23,7 @@ export function AuthCard({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -69,6 +71,13 @@ export function AuthCard({
       } else {
         if (!displayName.trim()) {
           setFeedback({ ok: false, text: 'Please enter your name to create an account.' });
+          return;
+        }
+        if (!acceptedTerms) {
+          setFeedback({
+            ok: false,
+            text: 'Please accept the Terms of Service and Privacy Policy to register.',
+          });
           return;
         }
         const res = await signUpWithEmail(displayName, email, password);
@@ -238,6 +247,49 @@ export function AuthCard({
           </label>
         )}
 
+        {mode === 'signup' && (
+          <div className="flex items-start gap-gutter-sm pt-0.5">
+            <input
+              id="auth-accept-legal"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              required
+              className="mt-1 h-4 w-4 rounded border-line text-primary focus:ring-primary cursor-pointer shrink-0"
+            />
+            <label
+              htmlFor="auth-accept-legal"
+              className="text-body-sm text-ink-2 leading-snug cursor-pointer"
+            >
+              I agree to Aura Collections&apos;{' '}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openLegalDocument('terms');
+                }}
+                className="font-label text-primary hover:underline cursor-pointer"
+              >
+                Terms of Service
+              </button>{' '}
+              and{' '}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openLegalDocument('privacy');
+                }}
+                className="font-label text-primary hover:underline cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              .
+            </label>
+          </div>
+        )}
+
         {feedback && (
           <p
             role="alert"
@@ -278,6 +330,26 @@ export function AuthCard({
           </button>
         )}
       </form>
+
+      <p className="text-center text-body-sm text-ink-2">
+        By continuing, you acknowledge our{' '}
+        <button
+          type="button"
+          onClick={() => openLegalDocument('terms')}
+          className="text-primary hover:underline cursor-pointer"
+        >
+          Terms of Service
+        </button>{' '}
+        and{' '}
+        <button
+          type="button"
+          onClick={() => openLegalDocument('privacy')}
+          className="text-primary hover:underline cursor-pointer"
+        >
+          Privacy Policy
+        </button>
+        .
+      </p>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { BottomTabBar } from './components/BottomTabBar';
 import { CookieConsent } from './components/CookieConsent';
 import { EntryDropPopup } from './components/EntryDropPopup';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LegalDocumentModal } from './components/LegalDocumentModal';
 import { AuraProvider, useAura } from './context/AuraContext';
 import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
 import { CartScreen } from './screens/CartScreen';
@@ -28,6 +29,7 @@ function AuraShell() {
 
       {screen !== 'checkout' && <BottomTabBar />}
       <CookieConsent />
+      <LegalDocumentModal />
       <EntryDropPopup />
 
       {toastMessage && (

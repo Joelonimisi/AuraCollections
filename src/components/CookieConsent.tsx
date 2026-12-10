@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAura } from '../context/AuraContext';
+import { openLegalDocument } from './LegalDocumentModal';
 
 export interface CookieConsentState {
   necessary: true;
@@ -133,7 +134,14 @@ export function CookieConsent() {
                   Your privacy &amp; cookies
                 </h2>
                 <p className="text-body-sm text-ink-2">
-                  Aura uses essential cookies to keep your shopping bag, currency, and secure Paystack checkout working, plus optional cookies to personalize drops and measure performance.
+                  Aura uses essential cookies to keep your shopping bag, currency, and secure Paystack checkout working, plus optional cookies to personalize drops and measure performance.{' '}
+                  <button
+                    type="button"
+                    onClick={() => openLegalDocument('privacy')}
+                    className="font-label text-primary hover:underline cursor-pointer"
+                  >
+                    Privacy Policy
+                  </button>
                 </p>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AuraImage } from '../components/AuraImage';
 import { FancyCartIcon } from '../components/FancyCartIcon';
+import { StorefrontFooter } from '../components/StorefrontFooter';
 import { SupportCenterModal } from '../components/SupportCenterModal';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
@@ -630,6 +631,8 @@ export function ProductDetailsScreen() {
             </div>
           </section>
         )}
+
+        <StorefrontFooter />
       </main>
 
       {/* 7. Sticky Action Bar with Quantity Stepper & Buy Now */}

@@ -13,14 +13,17 @@ const SITE_LOGO_SRC = '/assets/aistudio/Aura_Collections_Gold_Monogram_Logo_a081
 
 const ANNOUNCEMENTS = [
   {
+    icon: 'local_offer',
     text: 'Seasonal Edit & Sale Markdowns Live — Explore Now',
     actionScreen: 'shop' as const,
   },
   {
+    icon: 'auto_awesome',
     text: 'Use code AURA10 at checkout for 10% off your bag',
     actionScreen: 'cart' as const,
   },
   {
+    icon: 'local_shipping',
     text: '2–4 day express dispatch · Track every order live in Profile',
     actionScreen: 'profile' as const,
   },
@@ -129,14 +132,23 @@ export function TopAppBar({
   return (
     <>
       {!bannerDismissed && (
-        <div className="bg-inverse text-on-inverse border-b border-line/15">
-          <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-1.5 flex items-center justify-between gap-gutter-sm">
+        <div className="bg-gradient-to-r from-[#2D1A69] via-primary to-[#4E2ECF] text-on-primary border-b border-on-primary/15 shadow-xs">
+          <div className="max-w-5xl mx-auto px-gutter-lg sm:px-gutter-xl py-2 flex items-center justify-between gap-gutter-sm">
             <button
               type="button"
               onClick={() => navigateTo(activeAnnouncement.actionScreen)}
-              className="flex-1 text-center font-label text-label-sm sm:text-label-md text-on-inverse hover:text-primary-soft transition-colors truncate cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 text-center font-label text-label-sm sm:text-label-md text-on-primary hover:opacity-90 transition-opacity truncate cursor-pointer"
             >
-              {activeAnnouncement.text} →
+              <span
+                className="material-symbols-outlined text-[15px] text-amber-200 shrink-0"
+                aria-hidden="true"
+              >
+                {activeAnnouncement.icon}
+              </span>
+              <span className="truncate">{activeAnnouncement.text}</span>
+              <span aria-hidden="true" className="text-amber-200 shrink-0">
+                →
+              </span>
             </button>
             <button
               type="button"
@@ -149,7 +161,7 @@ export function TopAppBar({
                   // ignore
                 }
               }}
-              className="text-on-inverse/70 hover:text-on-inverse flex items-center justify-center shrink-0 cursor-pointer"
+              className="text-on-primary/75 hover:text-on-primary flex items-center justify-center shrink-0 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 close

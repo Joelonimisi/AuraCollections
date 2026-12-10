@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /shop
+Allow: /product/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /profile
+Disallow: /settings
+Disallow: /admin

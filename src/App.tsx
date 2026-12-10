@@ -3,6 +3,7 @@ import { CookieConsent } from './components/CookieConsent';
 import { EntryDropPopup } from './components/EntryDropPopup';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LegalDocumentModal } from './components/LegalDocumentModal';
+import { SeoManager } from './components/SeoManager';
 import { AuraProvider, useAura } from './context/AuraContext';
 import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
 import { CartScreen } from './screens/CartScreen';
@@ -18,6 +19,7 @@ function AuraShell() {
 
   return (
     <div className="min-h-screen bg-background text-ink font-body">
+      <SeoManager />
       {screen === 'discover' && <DiscoverScreen />}
       {screen === 'shop' && <ShopScreen />}
       {screen === 'product' && <ProductDetailsScreen />}

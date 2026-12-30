@@ -89,6 +89,11 @@ export interface PromoCode {
   value: number;
   active: boolean;
   description: string;
+  expiresAtMs?: number | null;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
+  usedCount?: number;
+  minSubtotal?: number | null;
 }
 
 export interface CartItem {
@@ -133,6 +138,11 @@ export interface Order {
   paymentStatus?: 'paid' | 'pending' | 'failed';
   paymentChannel?: string;
   promoCode?: string;
+  customerPhone?: string;
+  country?: string;
+  earnedPoints?: number;
+  restocked?: boolean;
+  refundStatus?: 'none' | 'pending' | 'refunded' | 'failed';
   deliveryOptionId: 'standard' | 'overnight' | 'green';
   deliveryMethod: string;
   eta: string;

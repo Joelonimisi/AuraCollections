@@ -2,19 +2,21 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { adminDb, verifyCaller } from './api/_lib/admin.js';
+import { httpError, statusOf } from './api/_lib/http.js';
+import { completePaidOrder } from './api/_lib/orders.js';
 import {
-  getPaystackPublicStatus,
+  fetchVerifiedTransaction,
   initializePaystackTransaction,
   type InitializePaystackInput,
-  type PaystackServerError,
-  verifyFirebaseCaller,
   verifyPaystackTransaction,
-} from './api/_lib/paystack.ts';
-import { fetchMediaAssetBinary } from './api/_lib/media.ts';
+} from './api/_lib/paystack.js';
+import { getPaystackPublicStatus } from './api/_lib/paystackStatus.js';
+import { fetchMediaAssetBinary } from './api/_lib/media.js';
 
 async function startServer() {
   const app = express();
-  app.set('trust proxy', true);
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/media', async (req, res) => {
@@ -40,11 +42,8 @@ async function startServer() {
 
   app.post('/api/paystack/initialize', async (req, res) => {
     try {
-      const caller = await verifyFirebaseCaller(req.headers.authorization);
-      const forwardedHost = req.headers['x-forwarded-host'];
-      const hostHeader = Array.isArray(forwardedHost)
-        ? forwardedHost[0]
-        : forwardedHost || req.headers.host;
+      const caller = await verifyCaller(req.headers.authorization, { requireVerified: true });
+      const hostHeader = req.headers.host;
 
       const result = await initializePaystackTransaction({
         caller,
@@ -53,7 +52,7 @@ async function startServer() {
       });
       res.status(200).json(result);
     } catch (err) {
-      const statusCode = (err as PaystackServerError)?.statusCode || 500;
+      const statusCode = statusOf(err);
       const message = err instanceof Error ? err.message : 'Unable to initialize Paystack payment.';
       res.status(statusCode).json({ error: message });
     }
@@ -61,7 +60,7 @@ async function startServer() {
 
   app.post('/api/paystack/verify', async (req, res) => {
     try {
-      const caller = await verifyFirebaseCaller(req.headers.authorization);
+      const caller = await verifyCaller(req.headers.authorization, { requireVerified: true });
       const body = (req.body || {}) as { reference?: string };
       const result = await verifyPaystackTransaction({
         caller,
@@ -69,9 +68,29 @@ async function startServer() {
       });
       res.status(200).json(result);
     } catch (err) {
-      const statusCode = (err as PaystackServerError)?.statusCode || 500;
+      const statusCode = statusOf(err);
       const message = err instanceof Error ? err.message : 'Unable to verify Paystack payment.';
       res.status(statusCode).json({ error: message });
+    }
+  });
+
+  app.post('/api/orders/complete', async (req, res) => {
+    try {
+      const caller = await verifyCaller(req.headers.authorization, { requireVerified: true });
+      const tx = await fetchVerifiedTransaction(String(req.body?.reference || ''));
+      if (tx.metadata.userId !== caller.uid) {
+        throw httpError(403, 'Payment reference does not belong to the signed-in account.');
+      }
+      const result = await completePaidOrder(adminDb(), {
+        reference: tx.reference,
+        channel: tx.channel,
+        metadata: tx.metadata,
+        customerEmail: caller.email,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to complete order.';
+      res.status(statusOf(err)).json({ error: message });
     }
   });
 

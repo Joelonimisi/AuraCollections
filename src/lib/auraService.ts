@@ -325,7 +325,6 @@ export async function updateUserProfileFields(
   if (patch.defaultAddressId !== undefined) {
     cleanPatch.defaultAddressId = clampStr(patch.defaultAddressId, 128);
   }
-  if (patch.points !== undefined) cleanPatch.points = Math.max(0, Math.round(patch.points));
   if (patch.annualSpend !== undefined) cleanPatch.annualSpend = Math.max(0, patch.annualSpend);
 
   try {
@@ -608,6 +607,12 @@ export async function lookupPromoCode(code: string): Promise<PromoCode | null> {
     if (!snap.exists()) return null;
     const data = snap.data();
     if (!data.active) return null;
+    const expiresAtMs =
+      data.expiresAt instanceof Timestamp ? data.expiresAt.toMillis() : null;
+    if (expiresAtMs !== null && Date.now() > expiresAtMs) return null;
+    if (typeof data.usageLimit === 'number' && Number(data.usedCount || 0) >= data.usageLimit) {
+      return null;
+    }
     return {
       id: snap.id,
       code: String(data.code),
@@ -615,253 +620,14 @@ export async function lookupPromoCode(code: string): Promise<PromoCode | null> {
       value: Number(data.value),
       active: Boolean(data.active),
       description: String(data.description || ''),
+      expiresAtMs,
+      usageLimit: typeof data.usageLimit === 'number' ? data.usageLimit : null,
+      perUserLimit: typeof data.perUserLimit === 'number' ? data.perUserLimit : null,
+      usedCount: Number(data.usedCount || 0),
+      minSubtotal: typeof data.minSubtotal === 'number' ? data.minSubtotal : null,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
-  }
-}
-
-export async function placeCustomerOrder(params: {
-  user: User;
-  profile: UserProfileDoc;
-  cart: CartItem[];
-  subtotal: number;
-  shippingCost: number;
-  discount: number;
-  tax: number;
-  total: number;
-  currency: CurrencyCode;
-  promoCode: string | null;
-  deliveryOptionId: 'standard' | 'overnight' | 'green';
-  deliveryMethod: string;
-  eta: string;
-  customerName: string;
-  addressSummary: string;
-  payment?: {
-    provider: 'paystack';
-    reference: string;
-    status: 'paid' | 'pending' | 'failed';
-    channel: string;
-  };
-}): Promise<Order> {
-  const orderNum = Math.floor(100000 + Math.random() * 899999);
-  const orderId = `ORD-${orderNum}`;
-  const path = `orders/${orderId}`;
-  const trackingNumber = `AURA-${orderNum}`;
-  const items: OrderItemLine[] = params.cart.slice(0, 30).map((c) => ({
-    productId: c.productId,
-    title: clampStr(c.title, 120),
-    variantSummary: clampStr(c.variantSummary, 80),
-    price: Number(c.price),
-    quantity: Number(c.quantity),
-  }));
-  const itemsSummary =
-    items.length === 1
-      ? items[0].title
-      : `${items[0].title} + ${items.length - 1} more`;
-
-  const earnedPoints = Math.max(10, Math.round(params.subtotal * 0.2));
-  const exchangeRate = CURRENCY_CONFIG[params.currency].rate;
-  const chargedTotal = convertUsdToCurrency(params.total, params.currency);
-
-  const orderDoc: Record<string, unknown> = {
-    userId: params.user.uid,
-    customerEmail: clampStr(params.user.email || params.profile.email, 160),
-    customerName: clampStr(params.customerName, 80),
-    items,
-    itemsSummary: clampStr(itemsSummary, 180),
-    subtotal: Number(params.subtotal),
-    shippingCost: Number(params.shippingCost),
-    discount: Number(params.discount),
-    tax: Number(params.tax),
-    total: Number(params.total),
-    currency: params.currency,
-    exchangeRate,
-    chargedTotal,
-    deliveryOptionId: params.deliveryOptionId,
-    deliveryMethod: clampStr(params.deliveryMethod, 80),
-    eta: clampStr(params.eta, 80),
-    addressSummary: clampStr(params.addressSummary, 240),
-    status: 'confirmed',
-    trackingNumber,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-  if (params.promoCode) {
-    orderDoc.promoCode = clampStr(params.promoCode, 20);
-  }
-  if (params.payment) {
-    orderDoc.paymentProvider = params.payment.provider;
-    orderDoc.paymentReference = clampStr(params.payment.reference, 120);
-    orderDoc.paymentStatus = params.payment.status;
-    orderDoc.paymentChannel = clampStr(params.payment.channel, 40);
-  }
-
-  try {
-    // Idempotency guard: prevent duplicate orders/stock deductions if the same verified Paystack reference is replayed
-    if (params.payment?.reference) {
-      const existingOrderSnap = await getDocs(
-        query(
-          collection(db, 'orders'),
-          where('userId', '==', params.user.uid),
-          where('paymentReference', '==', params.payment.reference),
-          limit(1)
-        )
-      );
-      if (!existingOrderSnap.empty) {
-        const d = existingOrderSnap.docs[0];
-        const data = d.data();
-        return {
-          id: d.id,
-          userId: String(data.userId || params.user.uid),
-          customerEmail: String(data.customerEmail || orderDoc.customerEmail),
-          customerName: String(data.customerName || orderDoc.customerName),
-          items: (data.items as OrderItemLine[]) || items,
-          itemsSummary: String(data.itemsSummary || orderDoc.itemsSummary),
-          subtotal: Number(data.subtotal ?? params.subtotal),
-          shippingCost: Number(data.shippingCost ?? params.shippingCost),
-          discount: Number(data.discount ?? params.discount),
-          tax: Number(data.tax ?? params.tax),
-          total: Number(data.total ?? params.total),
-          currency: (data.currency as CurrencyCode) || params.currency,
-          exchangeRate: Number(data.exchangeRate ?? exchangeRate),
-          chargedTotal: Number(data.chargedTotal ?? chargedTotal),
-          paymentProvider: 'paystack',
-          paymentReference: String(data.paymentReference || params.payment.reference),
-          paymentStatus: (data.paymentStatus as 'paid' | 'pending' | 'failed') || params.payment.status,
-          paymentChannel: String(data.paymentChannel || params.payment.channel),
-          promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
-          deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || params.deliveryOptionId,
-          deliveryMethod: String(data.deliveryMethod || orderDoc.deliveryMethod),
-          eta: String(data.eta || params.eta),
-          addressSummary: String(data.addressSummary || orderDoc.addressSummary),
-          status: (data.status as OrderStatus) || 'confirmed',
-          trackingNumber: String(data.trackingNumber || trackingNumber),
-          createdAtMs: tsToMs(data.createdAt),
-        };
-      }
-    }
-
-    const qtyByProduct = new Map<string, { title: string; quantity: number }>();
-    for (const c of params.cart) {
-      const prev = qtyByProduct.get(c.productId);
-      qtyByProduct.set(c.productId, {
-        title: c.title,
-        quantity: (prev?.quantity ?? 0) + Math.max(1, Math.round(c.quantity)),
-      });
-    }
-
-    await runTransaction(db, async (tx) => {
-      // Phase 1: Read all product docs & user doc before any writes
-      const productEntries: Array<{
-        productId: string;
-        nextStock: number;
-      }> = [];
-
-      for (const [productId, req] of qtyByProduct.entries()) {
-        const prodRef = doc(db, 'products', productId);
-        const prodSnap = await tx.get(prodRef);
-        if (!prodSnap.exists()) {
-          throw new Error(`"${req.title}" is no longer available in the catalog.`);
-        }
-        const prodData = prodSnap.data();
-        const currentStock = Number(prodData.stockCount ?? 0);
-        const liveTitle = String(prodData.title || req.title);
-
-        if (currentStock <= 0) {
-          throw new Error(`"${liveTitle}" is out of stock — coming soon.`);
-        }
-        if (currentStock < req.quantity) {
-          throw new Error(`Only ${currentStock} left in stock for "${liveTitle}".`);
-        }
-
-        productEntries.push({
-          productId,
-          nextStock: currentStock - req.quantity,
-        });
-      }
-
-      // Phase 2: Atomic writes — create order, decrement stock, clear cart, update loyalty & feed
-      tx.set(doc(db, 'orders', orderId), orderDoc);
-
-      for (const entry of productEntries) {
-        tx.update(doc(db, 'products', entry.productId), {
-          stockCount: entry.nextStock,
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      for (const c of params.cart) {
-        tx.delete(doc(db, 'users', params.user.uid, 'cartItems', c.productId));
-      }
-
-      tx.update(doc(db, 'users', params.user.uid), {
-        points: params.profile.points + earnedPoints,
-        annualSpend: params.profile.annualSpend + params.total,
-        updatedAt: serverTimestamp(),
-      });
-
-      const actId = `act_${Date.now()}`;
-      tx.set(doc(db, 'users', params.user.uid, 'activity', actId), {
-        actor: clampStr(params.customerName, 80),
-        action: clampStr(`placed ${orderId} (${itemsSummary}) and earned ${earnedPoints} pts`, 240),
-        dotColor: 'primary',
-        createdAt: serverTimestamp(),
-      });
-
-      const notifId = `notif_${Date.now()}`;
-      tx.set(doc(db, 'users', params.user.uid, 'notifications', notifId), {
-        title: `Order ${orderId} Confirmed`,
-        body: clampStr(
-          `${itemsSummary} · Charged ${formatCurrencyValue(params.total, params.currency)} (${params.deliveryMethod})`,
-          400
-        ),
-        kind: 'order',
-        read: false,
-        orderId,
-        targetScreen: 'profile',
-        createdAt: serverTimestamp(),
-      });
-    });
-
-    return {
-      id: orderId,
-      userId: params.user.uid,
-      customerEmail: String(orderDoc.customerEmail),
-      customerName: String(orderDoc.customerName),
-      items,
-      itemsSummary: String(orderDoc.itemsSummary),
-      subtotal: params.subtotal,
-      shippingCost: params.shippingCost,
-      discount: params.discount,
-      tax: params.tax,
-      total: params.total,
-      currency: params.currency,
-      exchangeRate,
-      chargedTotal,
-      paymentProvider: params.payment?.provider,
-      paymentReference: params.payment?.reference,
-      paymentStatus: params.payment?.status,
-      paymentChannel: params.payment?.channel,
-      promoCode: params.promoCode || undefined,
-      deliveryOptionId: params.deliveryOptionId,
-      deliveryMethod: String(orderDoc.deliveryMethod),
-      eta: params.eta,
-      addressSummary: String(orderDoc.addressSummary),
-      status: 'confirmed',
-      trackingNumber,
-      createdAtMs: Date.now(),
-    };
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      (error.message.includes('out of stock') ||
-        error.message.includes('left in stock') ||
-        error.message.includes('no longer available'))
-    ) {
-      throw error;
-    }
-    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
@@ -1254,7 +1020,7 @@ export async function adminSavePromoCode(promo: Omit<PromoCode, 'id'>): Promise<
     await setDoc(doc(db, 'promoCodes', code), {
       code,
       type: promo.type,
-      value: Math.min(1000, Math.max(1, Number(promo.value))),
+      value: promo.type === 'percent' ? Math.min(100, Math.max(1, Number(promo.value))) : Math.max(1, Number(promo.value)),
       active: Boolean(promo.active),
       description: clampStr(promo.description, 160),
     });

@@ -10,7 +10,6 @@ import {
   fetchPaystackConfig,
   initializePaystackCheckout,
   type PaystackGatewayConfig,
-  verifyPaystackPayment,
 } from '../lib/paystackClient';
 import { Order, ShippingAddress } from '../types/aura';
 
@@ -130,16 +129,13 @@ export function CheckoutScreen() {
     ) => {
       setPaymentPhase('verifying');
       try {
-        const verified = await verifyPaystackPayment(idToken, reference);
-        if (!verified.verified) {
-          throw new Error('Payment could not be verified by Paystack.');
-        }
-
+        // The server verifies the payment (exact amount/currency) and
+        // creates the order idempotently — no client-side order writes.
         const order = await completeOrder(shippingSnapshot, {
           provider: 'paystack',
-          reference: verified.reference,
+          reference,
           status: 'paid',
-          channel: verified.channel,
+          channel: 'paystack',
         });
 
         if (order) {
@@ -221,6 +217,11 @@ export function CheckoutScreen() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (!user.emailVerified) {
+      setFormError('Please verify your email address before checking out — use the resend link above.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (cart.length === 0) {
       navigateTo('shop');
       return;
@@ -261,7 +262,10 @@ export function CheckoutScreen() {
         items: cart.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          size: item.size,
+          color: item.color,
         })),
+        shipping: shippingSnapshot,
         currency,
         deliveryOptionId: selectedDeliveryOption.id,
         promoCode: appliedPromo?.code ?? null,

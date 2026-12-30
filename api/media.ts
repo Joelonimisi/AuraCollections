@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { fetchMediaAssetBinary } from './_lib/media.ts';
+import { fetchMediaAssetBinary } from './_lib/media.js';
 
 interface VercelResponse extends ServerResponse {
   status: (code: number) => VercelResponse;

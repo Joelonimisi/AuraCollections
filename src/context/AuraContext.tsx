@@ -37,7 +37,6 @@ import {
   lookupPromoCode,
   markAllUserNotificationsRead,
   markNotificationAsRead,
-  placeCustomerOrder,
   saveUserAddress,
   seedStarterCatalog,
   updateSupportTicketStatus,
@@ -52,6 +51,7 @@ import {
   OperationType,
 } from '../lib/firebase';
 import { DELIVERY_OPTIONS, resolveCatalogImageUrl } from '../data/catalog';
+import { completeOrderOnServer } from '../lib/paystackClient';
 import {
   ActivityEvent,
   CartItem,
@@ -685,6 +685,14 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
               paymentChannel:
                 typeof data.paymentChannel === 'string' ? data.paymentChannel : undefined,
               promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
+              customerPhone: typeof data.customerPhone === 'string' ? data.customerPhone : undefined,
+              country: typeof data.country === 'string' ? data.country : undefined,
+              earnedPoints: typeof data.earnedPoints === 'number' ? data.earnedPoints : undefined,
+              restocked: Boolean(data.restocked),
+              refundStatus:
+                data.refundStatus === 'pending' || data.refundStatus === 'refunded' || data.refundStatus === 'failed'
+                  ? data.refundStatus
+                  : 'none',
               deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || 'standard',
               deliveryMethod: String(data.deliveryMethod || ''),
               eta: String(data.eta || ''),
@@ -1208,7 +1216,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
   const completeOrder = useCallback(
     async (
-      shippingForm: Omit<ShippingAddress, 'id'>,
+      _shippingForm: Omit<ShippingAddress, 'id'>,
       payment?: {
         provider: 'paystack';
         reference: string;
@@ -1220,62 +1228,23 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         showToast('Please sign in to place your order');
         return null;
       }
-      if (cart.length === 0) return null;
-
-      for (const c of cart) {
-        const liveProduct = products.find((p) => p.id === c.productId);
-        if (liveProduct && liveProduct.stockCount <= 0) {
-          const msg = `${liveProduct.title} is out of stock — coming soon.`;
-          showToast(msg);
-          throw new Error(msg);
-        }
-        if (liveProduct && c.quantity > liveProduct.stockCount) {
-          const msg = `Only ${liveProduct.stockCount} left in stock for ${liveProduct.title}.`;
-          showToast(msg);
-          throw new Error(msg);
-        }
+      if (!payment?.reference) {
+        throw new Error('Payment reference missing — order cannot be completed.');
       }
-
-      const shippingCost = selectedDeliveryOption.price;
-      const tax = Math.round(cartSubtotal * 0.08 * 100) / 100;
-      const total = Math.max(0, cartSubtotal - cartDiscount + shippingCost + tax);
-      const addressSummary = `${shippingForm.street}${shippingForm.unit ? `, ${shippingForm.unit}` : ''}, ${shippingForm.city}, ${shippingForm.state} ${shippingForm.postalCode}`;
-
-      const order = await placeCustomerOrder({
-        user,
-        profile,
-        cart,
-        subtotal: cartSubtotal,
-        shippingCost,
-        discount: cartDiscount,
-        tax,
-        total,
-        currency,
-        promoCode: appliedPromo?.code ?? null,
-        deliveryOptionId: selectedDeliveryOption.id,
-        deliveryMethod: selectedDeliveryOption.label,
-        eta: selectedDeliveryOption.etaText,
-        customerName: shippingForm.fullName,
-        addressSummary,
-        payment,
-      });
-
-      const earnedPoints = Math.max(10, Math.round(cartSubtotal * 0.2));
+      // Server verifies the payment and creates the order, decrements stock,
+      // awards loyalty, and clears the cart in one transaction. Idempotent:
+      // replaying the same reference returns the existing order.
+      const idToken = await user.getIdToken();
+      const result = await completeOrderOnServer(idToken, payment.reference);
       setProfile((prev) =>
-        prev
-          ? {
-              ...prev,
-              points: prev.points + earnedPoints,
-              annualSpend: prev.annualSpend + total,
-            }
-          : prev
+        prev ? { ...prev, points: result.points, annualSpend: result.annualSpend } : prev
       );
       setAppliedPromo(null);
       const freshAct = await fetchUserActivity(user.uid);
       setActivity(freshAct);
-      return order;
+      return result.order;
     },
-    [appliedPromo, cart, cartDiscount, cartSubtotal, currency, products, profile, selectedDeliveryOption, showToast, user]
+    [profile, showToast, user]
   );
 
   const cancelOrder = useCallback(

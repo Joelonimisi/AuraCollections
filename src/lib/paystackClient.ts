@@ -1,4 +1,4 @@
-import { CurrencyCode, DeliveryOption } from '../types/aura';
+import { CurrencyCode, DeliveryOption, Order, ShippingAddress } from '../types/aura';
 
 export interface PaystackGatewayConfig {
   configured: boolean;
@@ -63,12 +63,13 @@ export async function fetchPaystackConfig(): Promise<PaystackGatewayConfig> {
 export async function initializePaystackCheckout(
   idToken: string,
   payload: {
-    items: Array<{ productId: string; quantity: number }>;
+    items: Array<{ productId: string; quantity: number; size?: string; color?: string }>;
     currency: CurrencyCode;
     deliveryOptionId: DeliveryOption['id'];
     promoCode?: string | null;
     customerName: string;
     callbackUrl?: string;
+    shipping: Omit<ShippingAddress, 'id'>;
   }
 ): Promise<PaystackInitResponse> {
   const res = await fetch('/api/paystack/initialize', {
@@ -95,4 +96,29 @@ export async function verifyPaystackPayment(
     body: JSON.stringify({ reference }),
   });
   return parseJsonOrThrow<PaystackVerifyResponse>(res);
+}
+
+export interface CompleteOrderResponse {
+  order: Order;
+  alreadyExisted: boolean;
+  earnedPoints: number;
+  points: number;
+  annualSpend: number;
+}
+
+/** Server creates the order from the verified payment — the client never
+ *  writes orders, stock, or loyalty points directly. Idempotent per reference. */
+export async function completeOrderOnServer(
+  idToken: string,
+  reference: string
+): Promise<CompleteOrderResponse> {
+  const res = await fetch('/api/orders/complete', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ reference }),
+  });
+  return parseJsonOrThrow<CompleteOrderResponse>(res);
 }

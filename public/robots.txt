@@ -7,3 +7,5 @@ Disallow: /checkout
 Disallow: /profile
 Disallow: /settings
 Disallow: /admin
+
+Sitemap: https://auracollections.vercel.app/sitemap.xml

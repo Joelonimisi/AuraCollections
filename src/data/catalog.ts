@@ -1,4 +1,4 @@
-import { Collection, DeliveryOption, Product, PromoCode } from '../types/aura';
+import { Collection, Product, PromoCode } from '../types/aura';
 
 export const IMG_SILK_SLIP = '/src/assets/images/silk_slip_dress_1796641785788.jpg';
 export const IMG_GLASS_CARAFE = '/src/assets/images/glass_carafe_1796641787510.jpg';
@@ -63,26 +63,7 @@ export function resolveCatalogImageUrl(src: string | undefined, hint?: string): 
   return trimmed || IMG_SILK_SLIP;
 }
 
-export const DELIVERY_OPTIONS: DeliveryOption[] = [
-  {
-    id: 'standard',
-    label: 'Aura Express Standard',
-    price: 0,
-    etaText: 'Arrives in 2–3 business days via Aura Express',
-  },
-  {
-    id: 'overnight',
-    label: 'Aura Priority Overnight',
-    price: 25,
-    etaText: 'Next-business-day delivery before 10:30 AM',
-  },
-  {
-    id: 'green',
-    label: 'Carbon Neutral Green Delivery',
-    price: 5,
-    etaText: 'Arrives in 3–4 business days via Electric Courier',
-  },
-];
+export { DELIVERY_OPTIONS } from '../lib/pricing';
 
 // Explicit starter catalog used ONLY when an admin chooses to seed an empty Firestore catalog.
 export const STARTER_PRODUCTS: Product[] = [

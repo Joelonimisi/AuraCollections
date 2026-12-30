@@ -35,6 +35,30 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    // =========================================================
+    // SERVER USER — READ BEFORE DEPLOYING THESE RULES
+    // There is NO service account. The API server signs in as a dedicated
+    // Firebase Auth user and these rules grant it the privileged writes
+    // (orders, stock, loyalty, promo counters). That account is identified
+    // ONLY by this email. Therefore, BEFORE deploying these rules:
+    //   1. Claim this exact account: sign up on the storefront with
+    //      joelonoruoiza+auraserver@gmail.com and verify its email.
+    //      If anyone else registers it first, they own the store.
+    //   2. Set AURA_SERVER_EMAIL to this same address and
+    //      AURA_SERVER_PASSWORD to its strong, unique password in Vercel.
+    // To use a different address, change it HERE and in the env var —
+    // the two must match exactly.
+    // =========================================================
+    function serverEmail() {
+      return 'joelonoruoiza+auraserver@gmail.com';
+    }
+
+    function isServer() {
+      return isVerified()
+        && request.auth.token.email == serverEmail()
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
     function isAdmin() {
       return isVerified() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
@@ -128,12 +152,19 @@ service cloud.firestore {
 
     function isValidPromoCode(data) {
       return data.keys().hasAll(['code', 'type', 'value', 'active', 'description'])
-        && data.keys().hasOnly(['code', 'type', 'value', 'active', 'description'])
+        && data.keys().hasOnly(['code', 'type', 'value', 'active', 'description', 'expiresAt', 'usageLimit', 'perUserLimit', 'usedCount', 'minSubtotal'])
         && data.code is string && data.code.size() >= 3 && data.code.size() <= 20 && data.code.matches('^[A-Z0-9]+$')
         && data.type in ['percent', 'fixed']
-        && data.value is number && data.value > 0 && data.value <= 1000
+        && data.value is number && data.value > 0
+        && (data.type != 'percent' || data.value <= 100)
+        && (data.type != 'fixed' || data.value <= 100000)
         && data.active is bool
-        && data.description is string && data.description.size() <= 160;
+        && data.description is string && data.description.size() <= 160
+        && (!('expiresAt' in data) || data.expiresAt is timestamp)
+        && (!('usageLimit' in data) || (data.usageLimit is int && data.usageLimit >= 1))
+        && (!('perUserLimit' in data) || (data.perUserLimit is int && data.perUserLimit >= 1))
+        && (!('usedCount' in data) || (data.usedCount is int && data.usedCount >= 0))
+        && (!('minSubtotal' in data) || (data.minSubtotal is number && data.minSubtotal >= 0));
     }
 
     function isValidUserProfile(data, userId) {
@@ -208,13 +239,15 @@ service cloud.firestore {
 
     function isValidAddress(data) {
       return data.keys().hasAll(['fullName', 'street', 'unit', 'city', 'state', 'postalCode', 'createdAt'])
-        && data.keys().hasOnly(['fullName', 'street', 'unit', 'city', 'state', 'postalCode', 'createdAt'])
+        && data.keys().hasOnly(['fullName', 'street', 'unit', 'city', 'state', 'postalCode', 'phone', 'country', 'createdAt'])
         && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80
         && data.street is string && data.street.size() >= 1 && data.street.size() <= 160
         && data.unit is string && data.unit.size() <= 60
         && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
         && data.state is string && data.state.size() >= 1 && data.state.size() <= 20
         && data.postalCode is string && data.postalCode.size() >= 2 && data.postalCode.size() <= 20
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && (!('country' in data) || (data.country is string && data.country.size() <= 40))
         && data.createdAt is timestamp;
     }
 
@@ -239,7 +272,7 @@ service cloud.firestore {
         'subtotal', 'shippingCost', 'discount', 'tax', 'total',
         'currency', 'exchangeRate', 'chargedTotal',
         'paymentProvider', 'paymentReference', 'paymentStatus', 'paymentChannel',
-        'promoCode',
+        'promoCode', 'customerPhone', 'country', 'earnedPoints', 'restocked', 'refundStatus',
         'deliveryOptionId', 'deliveryMethod', 'eta', 'addressSummary',
         'status', 'trackingNumber', 'createdAt', 'updatedAt'
       ])
@@ -261,6 +294,11 @@ service cloud.firestore {
       && (!('paymentStatus' in data) || data.paymentStatus in ['paid', 'pending', 'failed'])
       && (!('paymentChannel' in data) || (data.paymentChannel is string && data.paymentChannel.size() <= 40))
       && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 20))
+      && (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 24))
+      && (!('country' in data) || (data.country is string && data.country.size() <= 40))
+      && (!('earnedPoints' in data) || (data.earnedPoints is int && data.earnedPoints >= 0))
+      && (!('restocked' in data) || data.restocked is bool)
+      && (!('refundStatus' in data) || data.refundStatus in ['none', 'pending', 'refunded', 'failed'])
       && data.deliveryOptionId in ['standard', 'overnight', 'green']
       && data.deliveryMethod is string && data.deliveryMethod.size() >= 1 && data.deliveryMethod.size() <= 80
       && data.eta is string && data.eta.size() >= 1 && data.eta.size() <= 80
@@ -347,17 +385,17 @@ service cloud.firestore {
       allow get: if isValidId(productId);
       allow list: if true;
       allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming()) && incoming().updatedAt == request.time;
+      // Stock changes happen server-side (server user) at order completion /
+      // cancel-restock. Customers can never write products; the server may
+      // touch stockCount/updatedAt only.
       allow update: if isValidId(productId)
         && isValidProduct(incoming())
         && incoming().updatedAt == request.time
         && (
           isAdmin() ||
           (
-            isAuthenticatedUser()
+            isServer()
             && incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'updatedAt'])
-            && incoming().stockCount >= 0
-            && incoming().stockCount < existing().stockCount
-            && existing().stockCount - incoming().stockCount <= 50
           )
         );
       allow delete: if isValidId(productId) && isAdmin();
@@ -384,7 +422,16 @@ service cloud.firestore {
     match /promoCodes/{codeId} {
       allow get: if isValidId(codeId) && isAuthenticatedUser();
       allow list: if isAdmin();
-      allow create, update: if isValidId(codeId) && isAdmin() && isValidPromoCode(incoming());
+      allow create: if isValidId(codeId) && isAdmin() && isValidPromoCode(incoming());
+      allow update: if isValidId(codeId) && isValidPromoCode(incoming())
+        && (
+          isAdmin() ||
+          (
+            isServer()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount'])
+            && incoming().usedCount == existing().get('usedCount', 0) + 1
+          )
+        );
       allow delete: if isValidId(codeId) && isAdmin();
     }
 
@@ -402,14 +449,18 @@ service cloud.firestore {
     // Private User Profile & Subcollections (Strict PII Isolation)
     // ---------------------------------------------------------
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isServer());
       allow list: if isAdmin();
-      allow create: if isValidId(userId) && isOwner(userId)
+      allow create: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
-        && incoming().points == 0
-        && incoming().annualSpend == 0
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().points == 0 && incoming().annualSpend == 0) ||
+          // Server may create the profile when a webhook completes an order
+          // before the client's own profile write lands.
+          isServer()
+        );
       allow update: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
@@ -418,21 +469,27 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (
+            // Loyalty is server-maintained: points/annualSpend/updatedAt only.
+            isServer()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['points', 'annualSpend', 'updatedAt'])
+          ) ||
+          (
             isOwner(userId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'photoURL', 'currency', 'pushNotifications',
               'emailNotifications', 'biometricSignIn', 'signatureRequired',
-              'deliveryInstructions', 'defaultAddressId', 'points', 'annualSpend', 'updatedAt'
+              'deliveryInstructions', 'defaultAddressId', 'updatedAt'
             ])
-            && incoming().points >= existing().points
-            && incoming().points <= existing().points + 50000
-            && incoming().annualSpend >= existing().annualSpend
+            && incoming().points == existing().points
+            && incoming().annualSpend == existing().annualSpend
           )
         );
 
+      allow delete: if isValidId(userId) && isOwner(userId);
+
       match /cartItems/{itemId} {
-        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
-        allow list: if isValidId(userId) && isOwner(userId);
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isServer());
+        allow list: if isValidId(userId) && (isOwner(userId) || isServer());
         allow create: if isValidId(userId) && isValidId(itemId) && isOwner(userId)
           && exists(/databases/$(database)/documents/users/$(userId))
           && isValidCartItem(incoming())
@@ -443,7 +500,7 @@ service cloud.firestore {
           && incoming().productId == existing().productId
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'size', 'color', 'variantSummary', 'metaLine', 'updatedAt']);
-        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isServer());
       }
 
       match /wishlist/{itemId} {
@@ -467,23 +524,24 @@ service cloud.firestore {
         allow update: if isValidId(userId) && isValidId(addressId) && isOwner(userId)
           && isValidAddress(incoming())
           && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'street', 'unit', 'city', 'state', 'postalCode']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'street', 'unit', 'city', 'state', 'postalCode', 'phone', 'country']);
         allow delete: if isValidId(userId) && isValidId(addressId) && isOwner(userId);
       }
 
       match /activity/{activityId} {
         allow get: if isValidId(userId) && isValidId(activityId) && (isOwner(userId) || isAdmin());
         allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
-        allow create: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+        allow create: if isValidId(userId) && isValidId(activityId) && (isOwner(userId) || isServer())
           && exists(/databases/$(database)/documents/users/$(userId))
           && isValidActivity(incoming())
           && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
       }
 
       match /notifications/{notificationId} {
         allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
         allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
-        allow create: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin())
+        allow create: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin() || isServer())
           && exists(/databases/$(database)/documents/users/$(userId))
           && isValidNotification(incoming())
           && incoming().createdAt == request.time;
@@ -499,28 +557,61 @@ service cloud.firestore {
     // Customer Orders (Owner & Admin)
     // ---------------------------------------------------------
     match /orders/{orderId} {
-      allow get: if isValidId(orderId) && isAuthenticatedUser() && (isAdmin() || existing().userId == request.auth.uid);
-      allow list: if isAuthenticatedUser() && (isAdmin() || resource.data.userId == request.auth.uid);
-      allow create: if isValidId(orderId) && isAuthenticatedUser()
+      allow get: if isValidId(orderId) && isAuthenticatedUser() && (isAdmin() || isServer() || existing().userId == request.auth.uid);
+      allow list: if isAuthenticatedUser() && (isAdmin() || isServer() || resource.data.userId == request.auth.uid);
+      // Orders are created only by the server user after Paystack
+      // verification. No customer create — forged "paid" orders are denied.
+      allow create: if isValidId(orderId) && isServer()
         && isValidOrder(incoming())
-        && incoming().userId == request.auth.uid
         && incoming().status == 'confirmed'
+        && incoming().paymentStatus == 'paid'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isValidId(orderId)
+      // Fulfillment updates are admin; cancellation goes through the server
+      // endpoint (server user) so restock + refund stay atomic.
+      allow update: if isValidId(orderId) && (isAdmin() || isServer())
         && isValidOrder(incoming())
         && incoming().userId == existing().userId
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && (
-          isAdmin() ||
-          (
-            isOwner(existing().userId)
-            && existing().status == 'confirmed'
-            && incoming().status == 'cancelled'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
-          )
-        );
+        && incoming().updatedAt == request.time;
+    }
+
+    // Newsletter signups: create-only for anyone, validated; admin reads.
+    match /newsletterSignups/{signupId} {
+      allow create: if signupId.size() >= 3 && signupId.size() <= 128
+        && incoming().keys().hasAll(['email', 'source', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'source', 'createdAt'])
+        && incoming().email is string
+        && incoming().email.size() >= 3 && incoming().email.size() <= 160
+        && incoming().email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && incoming().source == 'footer'
+        && incoming().createdAt == request.time;
+      allow get, list: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // Server-only bookkeeping. Customers get nothing; the server user gets
+    // exactly the idempotency lock + promo redemption counters.
+    match /consumedReferences/{reference} {
+      allow get: if isServer();
+      allow create: if isServer()
+        && incoming().keys().hasAll(['orderId', 'userId', 'createdAt'])
+        && incoming().keys().hasOnly(['orderId', 'userId', 'createdAt'])
+        && incoming().orderId is string && incoming().orderId.size() <= 128
+        && isValidId(incoming().userId)
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /promoRedemptions/{redemptionId} {
+      allow get: if isServer() || isAdmin();
+      allow create, update: if isServer()
+        && incoming().keys().hasAll(['code', 'userId', 'count', 'updatedAt'])
+        && incoming().keys().hasOnly(['code', 'userId', 'count', 'updatedAt'])
+        && incoming().code is string && incoming().code.size() <= 20
+        && isValidId(incoming().userId)
+        && incoming().count is int && incoming().count >= 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     // ---------------------------------------------------------

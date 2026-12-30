@@ -11,6 +11,7 @@ import { SupportCenterModal } from '../components/SupportCenterModal';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
 import { CurrencyCode } from '../types/aura';
+import { NIGERIAN_STATES } from '../data/nigeria';
 
 export function SettingsScreen() {
   const {
@@ -23,6 +24,8 @@ export function SettingsScreen() {
     notificationPermission,
     resendVerificationEmail,
     signOut,
+    changePassword,
+    deleteAccount,
     points,
     annualSpend,
     orders,
@@ -58,7 +61,14 @@ export function SettingsScreen() {
   const [newStreet, setNewStreet] = useState('');
   const [newUnit, setNewUnit] = useState('');
   const [newCity, setNewCity] = useState('');
-  const [newState, setNewState] = useState('NY');
+  const [newState, setNewState] = useState('Lagos');
+  const [newPhone, setNewPhone] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [accountMsg, setAccountMsg] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const hasPasswordProvider = user?.providerData.some((p) => p.providerId === 'password');
   const [newPostal, setNewPostal] = useState('');
 
   const q = searchQuery.trim().toLowerCase();
@@ -88,12 +98,15 @@ export function SettingsScreen() {
       city: newCity.trim(),
       state: newState,
       postalCode: newPostal.trim(),
+      phone: newPhone.trim(),
+      country: 'Nigeria',
     });
     setNewFullName('');
     setNewStreet('');
     setNewUnit('');
     setNewCity('');
     setNewPostal('');
+    setNewPhone('');
     setModalMode(null);
   };
 
@@ -250,7 +263,7 @@ export function SettingsScreen() {
                 <div className="flex flex-col gap-0.5">
                   <span className="font-title text-title-md text-ink">Email Notifications</span>
                   <span className="text-body-sm text-ink-2">
-                    Order receipts, tracking updates, and seasonal collection previews
+                    Preference saved — email sending is coming soon; order updates appear in-app for now
                   </span>
                 </div>
                 <button
@@ -510,6 +523,90 @@ export function SettingsScreen() {
               </li>
             )}
 
+            <li className="px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
+              <span className="font-title text-title-md text-ink">Account Security</span>
+              {hasPasswordProvider ? (
+                <>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Current password"
+                    autoComplete="current-password"
+                    aria-label="Current password"
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                  />
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="New password (8+ characters)"
+                    autoComplete="new-password"
+                    aria-label="New password"
+                    className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                  />
+                  <button
+                    type="button"
+                    disabled={accountBusy}
+                    onClick={async () => {
+                      setAccountBusy(true);
+                      const res = await changePassword(currentPassword, newPassword);
+                      setAccountMsg(res.message);
+                      if (res.ok) { setCurrentPassword(''); setNewPassword(''); }
+                      setAccountBusy(false);
+                    }}
+                    className="self-start rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  >
+                    Change Password
+                  </button>
+                </>
+              ) : (
+                <span className="text-body-sm text-ink-2">
+                  You sign in with Google, so there is no Aura password to change.
+                </span>
+              )}
+              {accountMsg && <p className="text-body-sm text-ink-2">{accountMsg}</p>}
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="self-start font-label text-label-md text-danger hover:underline cursor-pointer"
+                >
+                  Delete my account
+                </button>
+              ) : (
+                <div className="flex flex-col gap-gutter-xs">
+                  <p className="text-body-sm text-danger">
+                    This permanently deletes your profile, cart, wishlist, addresses, and
+                    notifications. Past order records are kept for accounting. This cannot be undone.
+                  </p>
+                  <div className="flex gap-gutter-sm">
+                    <button
+                      type="button"
+                      disabled={accountBusy}
+                      onClick={async () => {
+                        setAccountBusy(true);
+                        const res = await deleteAccount(currentPassword);
+                        setAccountMsg(res.message);
+                        setAccountBusy(false);
+                        if (res.ok) navigateTo('discover');
+                      }}
+                      className="rounded-full bg-danger text-white px-gutter-lg py-gutter-sm font-label text-label-md disabled:opacity-50 cursor-pointer"
+                    >
+                      Yes, delete my account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="rounded-full border border-line px-gutter-lg py-gutter-sm font-label text-label-md text-ink cursor-pointer"
+                    >
+                      Keep my account
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+
             <li>
               <button
                 type="button"
@@ -741,11 +838,10 @@ export function SettingsScreen() {
                   onChange={(e) => setNewState(e.target.value)}
                   className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
                 >
-                  <option value="NY">NY</option>
-                  <option value="CA">CA</option>
-                  <option value="WA">WA</option>
-                  <option value="TX">TX</option>
-                  <option value="MA">MA</option>
+                  {NIGERIAN_STATES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                  <option value="International">International / Other</option>
                 </select>
                 <input
                   type="text"
@@ -756,6 +852,13 @@ export function SettingsScreen() {
                   required
                 />
               </div>
+              <input
+                type="tel"
+                placeholder="Phone (0803 123 4567)"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+              />
               <button
                 type="submit"
                 className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-md hover:opacity-90 cursor-pointer"

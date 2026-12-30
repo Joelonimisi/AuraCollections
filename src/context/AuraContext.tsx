@@ -1,6 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  updatePassword,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -12,6 +17,9 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
+  doc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -20,7 +28,6 @@ import {
 } from 'firebase/firestore';
 import {
   addUserWishlistItem,
-  cancelCustomerOrder,
   checkIsAdmin,
   createSupportTicket,
   createUserNotification,
@@ -37,7 +44,6 @@ import {
   lookupPromoCode,
   markAllUserNotificationsRead,
   markNotificationAsRead,
-  placeCustomerOrder,
   saveUserAddress,
   seedStarterCatalog,
   updateSupportTicketStatus,
@@ -52,6 +58,9 @@ import {
   OperationType,
 } from '../lib/firebase';
 import { DELIVERY_OPTIONS, resolveCatalogImageUrl } from '../data/catalog';
+import { cancelOrderOnServer, completeOrderOnServer } from '../lib/paystackClient';
+import { CLIENT_TAX_RATE, computeTotals, isGoldMember, validatePromo } from '../lib/pricing';
+import { cartItemKey } from '../lib/cartKey';
 import {
   ActivityEvent,
   CartItem,
@@ -98,12 +107,16 @@ interface AuraContextValue {
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; message: string }>;
   resendVerificationEmail: () => Promise<void>;
   signOut: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; message: string }>;
+  deleteAccount: (currentPassword: string) => Promise<{ ok: boolean; message: string }>;
   updateProfile: (patch: Partial<Omit<UserProfileDoc, 'uid' | 'email'>>) => Promise<void>;
 
   catalogLoading: boolean;
   products: Product[];
   collections: Collection[];
   refreshCatalog: () => Promise<void>;
+  loadMoreProducts: () => void;
+  hasMoreProducts: boolean;
   seedCatalogAsAdmin: () => Promise<void>;
 
   screen: ScreenName;
@@ -219,7 +232,7 @@ function saveRecentlyViewed(ids: string[]) {
 
 function loadGuestCart(): CartItem[] {
   try {
-    const raw = sessionStorage.getItem(GUEST_CART_KEY);
+    const raw = localStorage.getItem(GUEST_CART_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -230,7 +243,7 @@ function loadGuestCart(): CartItem[] {
 
 function saveGuestCart(items: CartItem[]) {
   try {
-    sessionStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+    localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
   } catch {
     // ignore
   }
@@ -257,6 +270,7 @@ function parseRoute(): { screen: ScreenName; productId?: string } {
     if (valid.includes(route as ScreenName)) {
       return { screen: route as ScreenName };
     }
+    return { screen: 'notfound' };
   }
 
   // Fallback for any legacy hash links (e.g. /#discover or /#checkout)
@@ -269,6 +283,7 @@ function parseRoute(): { screen: ScreenName; productId?: string } {
     if (valid.includes(route as ScreenName)) {
       return { screen: route as ScreenName };
     }
+    return { screen: 'notfound' };
   }
 
   return { screen: 'discover' };
@@ -333,6 +348,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
 
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogLimit, setCatalogLimit] = useState(50);
   const [products, setProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
 
@@ -440,10 +456,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       ]);
       setProducts(loadedProducts);
       setCollections(loadedCollections);
-      setActiveProductId((cur) => {
-        if (cur && loadedProducts.some((p) => p.id === cur)) return cur;
-        return loadedProducts[0]?.id ?? '';
-      });
+      setActiveProductId((cur) => cur || loadedProducts[0]?.id || '');
     } finally {
       setCatalogLoading(false);
     }
@@ -453,7 +466,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     refreshCatalog();
 
     const unsubProducts = onSnapshot(
-      query(collection(db, 'products'), limit(50)),
+      query(collection(db, 'products'), limit(catalogLimit)),
       (snap) => {
         const liveProducts: Product[] = snap.docs.map((d) => {
           const data = d.data() as Omit<Product, 'id'>;
@@ -471,17 +484,14 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
           };
         });
         setProducts(liveProducts);
-        setActiveProductId((cur) => {
-          if (cur && liveProducts.some((p) => p.id === cur)) return cur;
-          return liveProducts[0]?.id ?? '';
-        });
+        setActiveProductId((cur) => cur || liveProducts[0]?.id || '');
         setCatalogLoading(false);
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'products')
     );
 
     return unsubProducts;
-  }, [refreshCatalog]);
+  }, [catalogLimit, refreshCatalog]);
 
   useEffect(() => {
     // Normalize any legacy /#route URL to a clean path on initial load (preserving query params like Paystack callback)
@@ -564,6 +574,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
           snap.docs.map((d) => {
             const data = d.data();
             return {
+              id: d.id,
               productId: String(data.productId || d.id),
               title: String(data.title || ''),
               metaLine: String(data.metaLine || ''),
@@ -685,6 +696,14 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
               paymentChannel:
                 typeof data.paymentChannel === 'string' ? data.paymentChannel : undefined,
               promoCode: typeof data.promoCode === 'string' ? data.promoCode : undefined,
+              customerPhone: typeof data.customerPhone === 'string' ? data.customerPhone : undefined,
+              country: typeof data.country === 'string' ? data.country : undefined,
+              earnedPoints: typeof data.earnedPoints === 'number' ? data.earnedPoints : undefined,
+              restocked: Boolean(data.restocked),
+              refundStatus:
+                data.refundStatus === 'pending' || data.refundStatus === 'refunded' || data.refundStatus === 'failed'
+                  ? data.refundStatus
+                  : 'none',
               deliveryOptionId: (data.deliveryOptionId as Order['deliveryOptionId']) || 'standard',
               deliveryMethod: String(data.deliveryMethod || ''),
               eta: String(data.eta || ''),
@@ -814,6 +833,62 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     }
     showToast('Signed out');
   }, [screen, showToast]);
+
+  const reauthenticate = useCallback(async (currentPassword: string) => {
+    const current = auth.currentUser;
+    if (!current) throw new Error('Sign in first.');
+    const providers = current.providerData.map((p) => p.providerId);
+    if (providers.includes('password')) {
+      if (!current.email || !currentPassword) {
+        throw new Error('Enter your current password to confirm.');
+      }
+      await reauthenticateWithCredential(
+        current,
+        EmailAuthProvider.credential(current.email, currentPassword)
+      );
+    } else {
+      await reauthenticateWithPopup(current, googleProvider);
+    }
+    return current;
+  }, []);
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      try {
+        if (newPassword.length < 8) {
+          return { ok: false, message: 'New password should be at least 8 characters.' };
+        }
+        const current = await reauthenticate(currentPassword);
+        await updatePassword(current, newPassword);
+        showToast('Password updated');
+        return { ok: true, message: 'Password updated.' };
+      } catch (error) {
+        return { ok: false, message: formatAuthError(error) };
+      }
+    },
+    [reauthenticate, showToast]
+  );
+
+  const deleteAccount = useCallback(
+    async (currentPassword: string) => {
+      try {
+        const current = await reauthenticate(currentPassword);
+        // Remove personal data we can delete client-side; order records are
+        // retained for accounting/legal reasons (stated in the UI).
+        for (const sub of ['cartItems', 'wishlist', 'addresses', 'notifications', 'activity']) {
+          const snap = await getDocs(collection(db, 'users', current.uid, sub));
+          await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+        }
+        await deleteDoc(doc(db, 'users', current.uid));
+        await deleteUser(current);
+        showToast('Account deleted');
+        return { ok: true, message: 'Account deleted.' };
+      } catch (error) {
+        return { ok: false, message: formatAuthError(error) };
+      }
+    },
+    [reauthenticate, showToast]
+  );
 
   const updateProfile = useCallback(
     async (patch: Partial<Omit<UserProfileDoc, 'uid' | 'email'>>) => {
@@ -956,10 +1031,13 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     navigateTo(previousTab || 'discover');
   }, [navigateTo, previousTab, screen]);
 
-  const activeProduct = useMemo(
-    () => products.find((p) => p.id === activeProductId) ?? products[0] ?? null,
-    [activeProductId, products]
-  );
+  const activeProduct = useMemo(() => {
+    const found = products.find((p) => p.id === activeProductId);
+    if (found) return found;
+    // A requested product id that does not exist is a 404, not products[0].
+    if (activeProductId && !catalogLoading) return null;
+    return products[0] ?? null;
+  }, [activeProductId, catalogLoading, products]);
 
   useEffect(() => {
     if (screen !== 'product' || !activeProduct?.id) return;
@@ -985,22 +1063,29 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
   const points = profile?.points ?? 0;
 
-  const isGoldMember =
-    points >= 500 ||
-    orders.reduce((s, o) => s + (o.status !== 'cancelled' ? o.total : 0), 0) >= 1000;
+  const goldMember = isGoldMember(
+    points,
+    orders.reduce((s, o) => s + (o.status !== 'cancelled' ? o.total : 0), 0)
+  );
 
   const cartDiscount = useMemo(() => {
     if (cartSubtotal === 0) return 0;
-    let discount = isGoldMember ? Math.round(cartSubtotal * 0.05 * 100) / 100 : 0;
+    let promoDiscountUsd = 0;
     if (appliedPromo) {
-      if (appliedPromo.type === 'percent') {
-        discount += Math.round(((cartSubtotal * appliedPromo.value) / 100) * 100) / 100;
-      } else {
-        discount += appliedPromo.value;
-      }
+      const verdict = validatePromo(
+        { ...appliedPromo, minSubtotalUsd: appliedPromo.minSubtotal ?? null },
+        { subtotalUsd: cartSubtotal, userRedemptions: 0, nowMs: Date.now() }
+      );
+      if (verdict.ok) promoDiscountUsd = verdict.discountUsd;
     }
-    return Math.min(cartSubtotal, discount);
-  }, [appliedPromo, cartSubtotal, isGoldMember]);
+    return computeTotals({
+      subtotalUsd: cartSubtotal,
+      goldDiscount: goldMember,
+      promoDiscountUsd,
+      deliveryOptionId: 'standard',
+      taxRate: CLIENT_TAX_RATE,
+    }).discountUsd;
+  }, [appliedPromo, cartSubtotal, goldMember]);
 
   const applyPromoCode = useCallback(
     async (rawCode: string) => {
@@ -1036,7 +1121,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       const requestedDelta = Math.max(1, Math.min(50, Math.round(qty)));
       const chosenSize = size ?? liveProduct.defaultSize;
       const chosenColor = color ?? liveProduct.defaultColor;
-      const existing = cart.find((c) => c.productId === liveProduct.id);
+      const existing = cart.find((c) => cartItemKey(c) === cartItemKey({ productId: liveProduct.id, size: chosenSize, color: chosenColor }));
       if (existing && existing.quantity >= liveProduct.stockCount) {
         showToast(`Only ${liveProduct.stockCount} available in stock for ${liveProduct.title}`);
         return;
@@ -1046,6 +1131,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         ? Math.min(liveProduct.stockCount, 50, existing.quantity + requestedDelta)
         : Math.min(liveProduct.stockCount, 50, requestedDelta);
       const item: CartItem = {
+        id: cartItemKey({ productId: liveProduct.id, size: chosenSize, color: chosenColor }),
         productId: liveProduct.id,
         title: liveProduct.title,
         metaLine: `${liveProduct.shippingNote} · ${chosenColor}`,
@@ -1063,7 +1149,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
       } else {
         setGuestCart((prev) => {
           const next = existing
-            ? prev.map((p) => (p.productId === liveProduct.id ? item : p))
+            ? prev.map((p) => (cartItemKey(p) === item.id ? item : p))
             : [...prev, item];
           saveGuestCart(next);
           return next;
@@ -1079,11 +1165,11 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCartQuantity = useCallback(
-    async (productId: string, delta: number) => {
-      const target = cart.find((c) => c.productId === productId);
+    async (itemKey: string, delta: number) => {
+      const target = cart.find((c) => (c.id ?? cartItemKey(c)) === itemKey);
       if (!target) return;
       const nextQty = target.quantity + delta;
-      const liveProduct = products.find((p) => p.id === productId);
+      const liveProduct = products.find((p) => p.id === target.productId);
 
       if (delta > 0 && liveProduct) {
         if (liveProduct.stockCount <= 0) {
@@ -1098,7 +1184,7 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
 
       if (user) {
         if (nextQty <= 0) {
-          await deleteUserCartItem(user.uid, productId);
+          await deleteUserCartItem(user.uid, itemKey);
         } else {
           await upsertUserCartItem(user.uid, { ...target, quantity: nextQty });
         }
@@ -1106,8 +1192,10 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         setGuestCart((prev) => {
           const next =
             nextQty <= 0
-              ? prev.filter((p) => p.productId !== productId)
-              : prev.map((p) => (p.productId === productId ? { ...p, quantity: nextQty } : p));
+              ? prev.filter((p) => (p.id ?? cartItemKey(p)) !== itemKey)
+              : prev.map((p) =>
+                  (p.id ?? cartItemKey(p)) === itemKey ? { ...p, quantity: nextQty } : p
+                );
           saveGuestCart(next);
           return next;
         });
@@ -1117,12 +1205,12 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
   );
 
   const removeFromCart = useCallback(
-    async (productId: string) => {
+    async (itemKey: string) => {
       if (user) {
-        await deleteUserCartItem(user.uid, productId);
+        await deleteUserCartItem(user.uid, itemKey);
       } else {
         setGuestCart((prev) => {
-          const next = prev.filter((p) => p.productId !== productId);
+          const next = prev.filter((p) => (p.id ?? cartItemKey(p)) !== itemKey);
           saveGuestCart(next);
           return next;
         });
@@ -1204,11 +1292,11 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     [showToast, user]
   );
 
-  const currency: CurrencyCode = profile?.currency ?? 'USD';
+  const currency: CurrencyCode = profile?.currency ?? 'NGN';
 
   const completeOrder = useCallback(
     async (
-      shippingForm: Omit<ShippingAddress, 'id'>,
+      _shippingForm: Omit<ShippingAddress, 'id'>,
       payment?: {
         provider: 'paystack';
         reference: string;
@@ -1220,70 +1308,39 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
         showToast('Please sign in to place your order');
         return null;
       }
-      if (cart.length === 0) return null;
-
-      for (const c of cart) {
-        const liveProduct = products.find((p) => p.id === c.productId);
-        if (liveProduct && liveProduct.stockCount <= 0) {
-          const msg = `${liveProduct.title} is out of stock — coming soon.`;
-          showToast(msg);
-          throw new Error(msg);
-        }
-        if (liveProduct && c.quantity > liveProduct.stockCount) {
-          const msg = `Only ${liveProduct.stockCount} left in stock for ${liveProduct.title}.`;
-          showToast(msg);
-          throw new Error(msg);
-        }
+      if (!payment?.reference) {
+        throw new Error('Payment reference missing — order cannot be completed.');
       }
-
-      const shippingCost = selectedDeliveryOption.price;
-      const tax = Math.round(cartSubtotal * 0.08 * 100) / 100;
-      const total = Math.max(0, cartSubtotal - cartDiscount + shippingCost + tax);
-      const addressSummary = `${shippingForm.street}${shippingForm.unit ? `, ${shippingForm.unit}` : ''}, ${shippingForm.city}, ${shippingForm.state} ${shippingForm.postalCode}`;
-
-      const order = await placeCustomerOrder({
-        user,
-        profile,
-        cart,
-        subtotal: cartSubtotal,
-        shippingCost,
-        discount: cartDiscount,
-        tax,
-        total,
-        currency,
-        promoCode: appliedPromo?.code ?? null,
-        deliveryOptionId: selectedDeliveryOption.id,
-        deliveryMethod: selectedDeliveryOption.label,
-        eta: selectedDeliveryOption.etaText,
-        customerName: shippingForm.fullName,
-        addressSummary,
-        payment,
-      });
-
-      const earnedPoints = Math.max(10, Math.round(cartSubtotal * 0.2));
+      // Server verifies the payment and creates the order, decrements stock,
+      // awards loyalty, and clears the cart in one transaction. Idempotent:
+      // replaying the same reference returns the existing order.
+      const idToken = await user.getIdToken();
+      const result = await completeOrderOnServer(idToken, payment.reference);
       setProfile((prev) =>
-        prev
-          ? {
-              ...prev,
-              points: prev.points + earnedPoints,
-              annualSpend: prev.annualSpend + total,
-            }
-          : prev
+        prev ? { ...prev, points: result.points, annualSpend: result.annualSpend } : prev
       );
       setAppliedPromo(null);
       const freshAct = await fetchUserActivity(user.uid);
       setActivity(freshAct);
-      return order;
+      return result.order;
     },
-    [appliedPromo, cart, cartDiscount, cartSubtotal, currency, products, profile, selectedDeliveryOption, showToast, user]
+    [profile, showToast, user]
   );
 
   const cancelOrder = useCallback(
     async (orderId: string) => {
-      await cancelCustomerOrder(orderId);
-      showToast(`Order ${orderId} cancelled`);
+      if (!user) throw new Error('Sign in to cancel an order.');
+      const idToken = await user.getIdToken();
+      const result = await cancelOrderOnServer(idToken, orderId);
+      if (result.refundStatus === 'refunded') {
+        showToast(`Order ${orderId} cancelled — refund issued to your payment method`);
+      } else if (result.refundStatus === 'pending' || result.refundStatus === 'failed') {
+        showToast(`Order ${orderId} cancelled — refund ${result.refundStatus}, support will follow up`);
+      } else {
+        showToast(`Order ${orderId} cancelled`);
+      }
     },
-    [showToast]
+    [showToast, user]
   );
 
   const submitSupportTicket = useCallback(
@@ -1345,11 +1402,15 @@ export function AuraProvider({ children }: { children: React.ReactNode }) {
     sendPasswordReset,
     resendVerificationEmail,
     signOut,
+    changePassword,
+    deleteAccount,
     updateProfile,
     catalogLoading,
     products,
     collections,
     refreshCatalog,
+    loadMoreProducts: () => setCatalogLimit((n) => n + 50),
+    hasMoreProducts: products.length >= catalogLimit,
     seedCatalogAsAdmin,
     screen,
     previousTab,

@@ -6,9 +6,10 @@ export type ScreenName =
   | 'checkout'
   | 'profile'
   | 'settings'
-  | 'admin';
+  | 'admin'
+  | 'notfound';
 
-export type NotificationTargetScreen = Exclude<ScreenName, 'admin'>;
+export type NotificationTargetScreen = Exclude<ScreenName, 'admin' | 'notfound'>;
 
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'NGN';
 
@@ -89,9 +90,16 @@ export interface PromoCode {
   value: number;
   active: boolean;
   description: string;
+  expiresAtMs?: number | null;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
+  usedCount?: number;
+  minSubtotal?: number | null;
 }
 
 export interface CartItem {
+  /** Composite variant key (productId__size__color); legacy docs use productId. */
+  id?: string;
   productId: string;
   title: string;
   metaLine: string;
@@ -133,6 +141,11 @@ export interface Order {
   paymentStatus?: 'paid' | 'pending' | 'failed';
   paymentChannel?: string;
   promoCode?: string;
+  customerPhone?: string;
+  country?: string;
+  earnedPoints?: number;
+  restocked?: boolean;
+  refundStatus?: 'none' | 'pending' | 'refunded' | 'failed';
   deliveryOptionId: 'standard' | 'overnight' | 'green';
   deliveryMethod: string;
   eta: string;
@@ -186,6 +199,8 @@ export interface ShippingAddress {
   city: string;
   state: string;
   postalCode: string;
+  phone: string;
+  country: string;
 }
 
 export interface UserProfileDoc {

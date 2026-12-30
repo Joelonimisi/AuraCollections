@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAura } from '../context/AuraContext';
 import { openCookiePreferences } from './CookieConsent';
 import { openLegalDocument } from './LegalDocumentModal';
+import { subscribeNewsletter } from '../lib/auraService';
 
 const FAQ_ITEMS = [
   {
@@ -47,9 +48,11 @@ export function StorefrontFooter() {
       return;
     }
     try {
+      await subscribeNewsletter(cleaned);
       localStorage.setItem('aura_vip_subscriber_email', cleaned);
     } catch {
-      // ignore
+      showToast('Could not subscribe right now — please try again');
+      return;
     }
     if (user && profile && !profile.emailNotifications) {
       await updateProfile({ emailNotifications: true });

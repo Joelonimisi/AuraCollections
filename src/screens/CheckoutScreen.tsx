@@ -10,9 +10,10 @@ import {
   fetchPaystackConfig,
   initializePaystackCheckout,
   type PaystackGatewayConfig,
-  verifyPaystackPayment,
 } from '../lib/paystackClient';
 import { Order, ShippingAddress } from '../types/aura';
+import { CLIENT_TAX_RATE, computeTotals } from '../lib/pricing';
+import { isValidPhone, NIGERIAN_STATES } from '../data/nigeria';
 
 const PENDING_SHIPPING_KEY = 'aura_pending_paystack_shipping_v1';
 
@@ -22,7 +23,7 @@ function loadPendingShipping(): Omit<ShippingAddress, 'id'> | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Omit<ShippingAddress, 'id'>;
     if (!parsed?.fullName || !parsed?.street) return null;
-    return parsed;
+    return { ...parsed, phone: parsed.phone || '', country: parsed.country || 'Nigeria' };
   } catch {
     return null;
   }
@@ -73,7 +74,9 @@ export function CheckoutScreen() {
   const [street, setStreet] = useState(defaultAddress?.street ?? '');
   const [unit, setUnit] = useState(defaultAddress?.unit ?? '');
   const [city, setCity] = useState(defaultAddress?.city ?? '');
-  const [stateCode, setStateCode] = useState(defaultAddress?.state ?? 'NY');
+  const [stateCode, setStateCode] = useState(defaultAddress?.state ?? 'Lagos');
+  const [phone, setPhone] = useState(defaultAddress?.phone ?? '');
+  const [country, setCountry] = useState(defaultAddress?.country ?? 'Nigeria');
   const [postalCode, setPostalCode] = useState(defaultAddress?.postalCode ?? '');
   const [formError, setFormError] = useState<string | null>(null);
   const [showPromo, setShowPromo] = useState(false);
@@ -115,7 +118,9 @@ export function CheckoutScreen() {
       setStreet((cur) => cur || defaultAddress.street);
       setUnit((cur) => cur || defaultAddress.unit);
       setCity((cur) => cur || defaultAddress.city);
-      setStateCode(defaultAddress.state || 'NY');
+      setStateCode(defaultAddress.state || 'Lagos');
+      setPhone((cur) => cur || defaultAddress.phone || '');
+      setCountry(defaultAddress.country || 'Nigeria');
       setPostalCode((cur) => cur || defaultAddress.postalCode);
     } else if (profile?.displayName) {
       setFullName((cur) => cur || profile.displayName);
@@ -124,22 +129,19 @@ export function CheckoutScreen() {
 
   const finalizeVerifiedPaystackOrder = useCallback(
     async (
-      idToken: string,
+      _idToken: string,
       reference: string,
       shippingSnapshot: Omit<ShippingAddress, 'id'>
     ) => {
       setPaymentPhase('verifying');
       try {
-        const verified = await verifyPaystackPayment(idToken, reference);
-        if (!verified.verified) {
-          throw new Error('Payment could not be verified by Paystack.');
-        }
-
+        // The server verifies the payment (exact amount/currency) and
+        // creates the order idempotently — no client-side order writes.
         const order = await completeOrder(shippingSnapshot, {
           provider: 'paystack',
-          reference: verified.reference,
+          reference,
           status: 'paid',
-          channel: verified.channel,
+          channel: 'paystack',
         });
 
         if (order) {
@@ -171,8 +173,10 @@ export function CheckoutScreen() {
       street: street.trim() || defaultAddress?.street || 'On-file delivery address',
       unit: unit.trim() || defaultAddress?.unit || '',
       city: city.trim() || defaultAddress?.city || 'Lagos',
-      state: stateCode || defaultAddress?.state || 'NY',
+      state: stateCode || defaultAddress?.state || 'Lagos',
       postalCode: postalCode.trim() || defaultAddress?.postalCode || '100001',
+      phone: phone.trim() || defaultAddress?.phone || '',
+      country: country.trim() || 'Nigeria',
     };
 
     window.history.replaceState({}, '', '/checkout');
@@ -184,7 +188,9 @@ export function CheckoutScreen() {
     city,
     defaultAddress,
     finalizeVerifiedPaystackOrder,
+    country,
     fullName,
+    phone,
     postalCode,
     profile,
     stateCode,
@@ -193,14 +199,25 @@ export function CheckoutScreen() {
     user,
   ]);
 
-  const shippingCost = selectedDeliveryOption.price;
-  const estimatedTax = Math.round(cartSubtotal * 0.08 * 100) / 100;
-  const orderTotal = Math.max(0, cartSubtotal - cartDiscount + shippingCost + estimatedTax);
+  const totals = computeTotals({
+    subtotalUsd: cartSubtotal,
+    goldDiscount: false,
+    promoDiscountUsd: cartDiscount,
+    deliveryOptionId: selectedDeliveryOption.id,
+    taxRate: CLIENT_TAX_RATE,
+  });
+  const shippingCost = totals.shippingUsd;
+  const estimatedTax = totals.taxUsd;
+  const orderTotal = totals.totalUsd;
   const submitting = paymentPhase !== 'idle';
 
   const handleSaveAddress = async () => {
-    if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
-      setFormError('Please fill in your name, street address, city, and postal code.');
+    if (!fullName.trim() || !street.trim() || !city.trim()) {
+      setFormError('Please fill in your name, street address, and city.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setFormError('Please enter a valid phone number (e.g. 0803 123 4567) — the courier needs it.');
       return;
     }
     setFormError(null);
@@ -212,12 +229,19 @@ export function CheckoutScreen() {
       city: city.trim(),
       state: stateCode,
       postalCode: postalCode.trim(),
+      phone: phone.trim(),
+      country: country.trim() || 'Nigeria',
     });
   };
 
   const handlePayWithPaystack = async () => {
     if (!user) {
       setFormError('Please sign in above using Google or Email/Password before paying.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!user.emailVerified) {
+      setFormError('Please verify your email address before checking out — use the resend link above.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -236,8 +260,12 @@ export function CheckoutScreen() {
         return;
       }
     }
-    if (!fullName.trim() || !street.trim() || !city.trim() || !postalCode.trim()) {
+    if (!fullName.trim() || !street.trim() || !city.trim()) {
       setFormError('Please complete all required shipping address fields.');
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setFormError('Please enter a valid phone number (e.g. 0803 123 4567) — the courier needs it.');
       return;
     }
 
@@ -248,6 +276,8 @@ export function CheckoutScreen() {
       city: city.trim(),
       state: stateCode,
       postalCode: postalCode.trim(),
+      phone: phone.trim(),
+      country: country.trim() || 'Nigeria',
     };
 
     setFormError(null);
@@ -261,7 +291,10 @@ export function CheckoutScreen() {
         items: cart.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          size: item.size,
+          color: item.color,
         })),
+        shipping: shippingSnapshot,
         currency,
         deliveryOptionId: selectedDeliveryOption.id,
         promoCode: appliedPromo?.code ?? null,
@@ -309,6 +342,8 @@ export function CheckoutScreen() {
       city: city.trim(),
       state: stateCode,
       postalCode: postalCode.trim(),
+      phone: phone.trim(),
+      country: country.trim() || 'Nigeria',
     };
     const idToken = await user.getIdToken();
     await finalizeVerifiedPaystackOrder(idToken, pendingCheckout.reference, shippingSnapshot);
@@ -638,12 +673,10 @@ export function CheckoutScreen() {
                   onChange={(e) => setStateCode(e.target.value)}
                   className="w-full rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
                 >
-                  <option value="LA">LA (Lagos)</option>
-                  <option value="ABJ">ABJ (Abuja)</option>
-                  <option value="NY">NY</option>
-                  <option value="CA">CA</option>
-                  <option value="WA">WA</option>
-                  <option value="LDN">LDN (London)</option>
+                  {NIGERIAN_STATES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                  <option value="International">International / Other</option>
                 </select>
               </label>
 
@@ -659,6 +692,30 @@ export function CheckoutScreen() {
                 />
               </label>
             </div>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-ink">Phone Number</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="0803 123 4567"
+                autoComplete="tel"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md text-ink">Country</span>
+              <input
+                type="text"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="Nigeria"
+                autoComplete="country-name"
+                className="w-full rounded-md bg-surface-2 border border-line px-gutter-lg py-gutter-md text-body-md text-ink focus:outline-none focus:border-primary focus:bg-surface focus:ring-1 focus:ring-primary"
+              />
+            </label>
           </form>
         </section>
 

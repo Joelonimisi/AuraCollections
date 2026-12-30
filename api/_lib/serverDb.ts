@@ -1,5 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  getAuth,
+  inMemoryPersistence,
+  initializeAuth,
+  setPersistence,
+  signInWithEmailAndPassword,
+  type Auth,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDocs,
+  getDoc as sdkGetDoc,
+  initializeFirestore,
+  limit,
+  query,
+  runTransaction as sdkRunTransaction,
+  serverTimestamp,
+  updateDoc as sdkUpdateDoc,
+  type DocumentReference,
+  type Firestore,
+  type Transaction,
+} from 'firebase/firestore';
 import { httpError } from './http.js';
 
 /**
@@ -7,10 +31,17 @@ import { httpError } from './http.js';
  *
  * Joel cannot generate a service-account key for project dub-physics-c77bw
  * (permission denied), so the server acts as a dedicated Firebase Auth user:
- * it signs in via Identity Toolkit REST with AURA_SERVER_EMAIL +
- * AURA_SERVER_PASSWORD, caches the ID token until near expiry, and performs
- * privileged Firestore writes over the Firestore REST API. firestore.rules
- * grants those writes only to that one verified email (isServer()).
+ * it signs in with AURA_SERVER_EMAIL + AURA_SERVER_PASSWORD and performs
+ * privileged Firestore writes through the Firebase client SDK.
+ * firestore.rules grants those writes only to that one verified email
+ * (isServer()).
+ *
+ * Why the client SDK and not Firestore REST: the REST transaction endpoints
+ * (beginTransaction / commit / rollback) are IAM/OAuth methods and are NOT
+ * evaluated against security rules, so a Firebase Auth ID token is rejected
+ * with 403 ("Firestore transaction could not start (403)" in production).
+ * The client SDK speaks the rules-evaluated protocol, so the server user
+ * gets exactly the access isServer() grants — no more.
  *
  * The password is a real credential: strong, unique, set only in Vercel env
  * vars, never logged, never committed. Rotate it (change the account
@@ -27,6 +58,10 @@ export interface Caller {
 interface FirebaseConfig {
   projectId: string;
   apiKey: string;
+  authDomain?: string;
+  appId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
   firestoreDatabaseId?: string;
 }
 
@@ -41,135 +76,82 @@ export function firebaseConfig(): FirebaseConfig {
   return cachedConfig;
 }
 
-export function databaseResource(): string {
-  const cfg = firebaseConfig();
-  return `projects/${cfg.projectId}/databases/${cfg.firestoreDatabaseId || '(default)'}`;
-}
-
 function documentsBase(): string {
-  return `https://firestore.googleapis.com/v1/${databaseResource()}/documents`;
+  const cfg = firebaseConfig();
+  const dbId = cfg.firestoreDatabaseId || '(default)';
+  return `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents`;
 }
 
-/** Sentinel: written as a REQUEST_TIME transform so rules checks like
+/** Sentinel: materialized as serverTimestamp() so rules checks like
  *  `updatedAt == request.time` hold exactly. */
 export const SERVER_TIMESTAMP = Symbol('SERVER_TIMESTAMP');
 export type ServerTimestamp = typeof SERVER_TIMESTAMP;
 
 // ---------------------------------------------------------------------------
-// Firestore REST value codec
+// Data materialization / normalization
 // ---------------------------------------------------------------------------
 
-export type RestValue = Record<string, unknown>;
-
-export function encodeValue(value: unknown): RestValue {
-  if (value === null || value === undefined) return { nullValue: null };
-  if (typeof value === 'boolean') return { booleanValue: value };
-  if (typeof value === 'number') {
-    return Number.isInteger(value)
-      ? { integerValue: String(value) }
-      : { doubleValue: value };
-  }
-  if (typeof value === 'string') return { stringValue: value };
-  if (Array.isArray(value)) {
-    return { arrayValue: { values: value.map(encodeValue) } };
-  }
-  if (typeof value === 'object') {
-    const fields: Record<string, RestValue> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v === undefined || v === SERVER_TIMESTAMP) continue;
-      fields[k] = encodeValue(v);
-    }
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(value) };
-}
-
-export function decodeValue(value: RestValue | undefined): unknown {
-  if (!value) return null;
-  if ('nullValue' in value) return null;
-  if ('booleanValue' in value) return Boolean(value.booleanValue);
-  if ('integerValue' in value) return Number(value.integerValue);
-  if ('doubleValue' in value) return Number(value.doubleValue);
-  if ('stringValue' in value) return String(value.stringValue);
-  if ('timestampValue' in value) return String(value.timestampValue);
-  if ('arrayValue' in value) {
-    const arr = value.arrayValue as { values?: RestValue[] };
-    return (arr.values ?? []).map(decodeValue);
-  }
-  if ('mapValue' in value) {
-    const map = value.mapValue as { fields?: Record<string, RestValue> };
-    return decodeFields(map.fields ?? {});
-  }
-  return null;
-}
-
-export function decodeFields(
-  fields: Record<string, RestValue>
+/**
+ * Convert caller write data to SDK write data: SERVER_TIMESTAMP sentinel →
+ * serverTimestamp(), undefined fields dropped (the SDK rejects undefined),
+ * nested maps/arrays recursed. `timestampFactory` is injectable for tests.
+ */
+export function materializeData(
+  data: Record<string, unknown>,
+  timestampFactory: () => unknown = () => serverTimestamp()
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(fields)) out[k] = decodeValue(v);
+  for (const [k, v] of Object.entries(data)) {
+    if (v === undefined) continue;
+    out[k] = materializeValue(v, timestampFactory);
+  }
   return out;
 }
 
-export function encodeFields(
-  data: Record<string, unknown>
-): Record<string, RestValue> {
-  const fields: Record<string, RestValue> = {};
-  for (const [k, v] of Object.entries(data)) {
-    if (v === undefined || v === SERVER_TIMESTAMP) continue;
-    fields[k] = encodeValue(v);
+function materializeValue(v: unknown, timestampFactory: () => unknown): unknown {
+  if (v === SERVER_TIMESTAMP) return timestampFactory();
+  if (Array.isArray(v)) return v.map((item) => materializeValue(item, timestampFactory));
+  if (v !== null && typeof v === 'object' && !(v instanceof Date)) {
+    return materializeData(v as Record<string, unknown>, timestampFactory);
   }
-  return fields;
+  return v;
+}
+
+/**
+ * Normalize SDK snapshot data to the plain shape callers already expect
+ * (the old REST codec returned timestamps as ISO strings).
+ */
+export function normalizeData(
+  data: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) out[k] = normalizeValue(v);
+  return out;
+}
+
+function normalizeValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(normalizeValue);
+  if (v !== null && typeof v === 'object') {
+    const maybeTs = v as { toDate?: unknown; seconds?: unknown; nanoseconds?: unknown };
+    if (
+      typeof maybeTs.toDate === 'function' &&
+      typeof maybeTs.seconds === 'number' &&
+      typeof maybeTs.nanoseconds === 'number'
+    ) {
+      return (maybeTs.toDate as () => Date).call(v).toISOString();
+    }
+    if (v instanceof Date) return v.toISOString();
+    // Only recurse into plain objects; leave SDK value types untouched.
+    if (Object.getPrototypeOf(v) === Object.prototype) {
+      return normalizeData(v as Record<string, unknown>);
+    }
+  }
+  return v;
 }
 
 // ---------------------------------------------------------------------------
-// Write payload building (exported for unit tests)
+// Server-user session (sign-in caching, injectable for tests)
 // ---------------------------------------------------------------------------
-
-export interface PendingWrite {
-  kind: 'set' | 'update' | 'delete';
-  path: string;
-  data?: Record<string, unknown>;
-  merge?: boolean;
-}
-
-export function buildCommitWrites(
-  database: string,
-  writes: PendingWrite[]
-): Array<Record<string, unknown>> {
-  return writes.map((w) => {
-    const name = `${database}/documents/${w.path}`;
-    if (w.kind === 'delete') return { delete: name };
-    const data = w.data ?? {};
-    const timestampPaths = Object.entries(data)
-      .filter(([, v]) => v === SERVER_TIMESTAMP)
-      .map(([k]) => k);
-    const write: Record<string, unknown> = {
-      update: { name, fields: encodeFields(data) },
-    };
-    if (w.kind === 'update' || w.merge) {
-      write.updateMask = {
-        fieldPaths: [...Object.keys(data)],
-      };
-    }
-    if (w.kind === 'update') {
-      write.currentDocument = { exists: true };
-    }
-    if (timestampPaths.length > 0) {
-      write.updateTransforms = timestampPaths.map((fieldPath) => ({
-        fieldPath,
-        setToServerValue: 'REQUEST_TIME',
-      }));
-    }
-    return write;
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Server-user ID token manager (cache + refresh, injectable for tests)
-// ---------------------------------------------------------------------------
-
-type FetchFn = typeof fetch;
 
 export interface ServerCredentials {
   email: string;
@@ -185,19 +167,29 @@ export function serverCredentialsFromEnv(
   return { email, password };
 }
 
-const EXPIRY_MARGIN_MS = 60_000;
+export interface CurrentSession<T> {
+  email: string;
+  value: T;
+}
 
-export class ServerTokenManager {
-  private cached: { idToken: string; refreshToken: string; expiresAtMs: number } | null =
-    null;
-  private inflight: Promise<string> | null = null;
+/**
+ * Ensures a signed-in server session, reusing the SDK's auth state across
+ * warm invocations. Revalidates (token refresh) after a TTL, re-signs-in on
+ * email mismatch or refresh failure, dedupes concurrent callers, and 503s
+ * cleanly when env is unset — without ever logging the password.
+ */
+export class ServerAuthSession<T> {
+  private inflight: Promise<T> | null = null;
+  private lastValidatedMs = 0;
 
   constructor(
     private readonly deps: {
-      apiKey: string;
       credentials: () => ServerCredentials | null;
-      fetchFn?: FetchFn;
+      currentSession: () => CurrentSession<T> | null;
+      signIn: (creds: ServerCredentials) => Promise<T>;
+      refresh?: (value: T) => Promise<void>;
       now?: () => number;
+      ttlMs?: number;
     }
   ) {}
 
@@ -205,27 +197,7 @@ export class ServerTokenManager {
     return this.deps.now ? this.deps.now() : Date.now();
   }
 
-  private fetchFn(): FetchFn {
-    return this.deps.fetchFn ?? fetch;
-  }
-
-  /** Test hook: is a still-valid token cached? */
-  hasValidCachedToken(): boolean {
-    return Boolean(
-      this.cached && this.cached.expiresAtMs - EXPIRY_MARGIN_MS > this.now()
-    );
-  }
-
-  async getToken(): Promise<string> {
-    if (this.hasValidCachedToken()) return this.cached!.idToken;
-    if (this.inflight) return this.inflight;
-    this.inflight = this.acquire().finally(() => {
-      this.inflight = null;
-    });
-    return this.inflight;
-  }
-
-  private async acquire(): Promise<string> {
+  async ensure(): Promise<T> {
     const creds = this.deps.credentials();
     if (!creds) {
       throw httpError(
@@ -233,237 +205,314 @@ export class ServerTokenManager {
         'Server order processing is not configured yet (AURA_SERVER_EMAIL / AURA_SERVER_PASSWORD are not set).'
       );
     }
-    // Prefer refresh when we have a refresh token; fall back to sign-in.
-    if (this.cached?.refreshToken) {
-      try {
-        return await this.refresh(this.cached.refreshToken);
-      } catch {
-        this.cached = null;
-      }
+    const current = this.deps.currentSession();
+    const ttl = this.deps.ttlMs ?? 50 * 60_000;
+    if (
+      current &&
+      current.email.toLowerCase() === creds.email.toLowerCase() &&
+      this.now() - this.lastValidatedMs < ttl
+    ) {
+      return current.value;
     }
-    return this.signIn(creds);
+    if (this.inflight) return this.inflight;
+    this.inflight = this.acquire(creds, current)
+      .then((value) => {
+        this.lastValidatedMs = this.now();
+        return value;
+      })
+      .finally(() => {
+        this.inflight = null;
+      });
+    return this.inflight;
   }
 
-  private async signIn(creds: ServerCredentials): Promise<string> {
-    const res = await this.fetchFn()(
-      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(this.deps.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: creds.email,
-          password: creds.password,
-          returnSecureToken: true,
-        }),
+  private async acquire(
+    creds: ServerCredentials,
+    current: CurrentSession<T> | null
+  ): Promise<T> {
+    if (
+      current &&
+      current.email.toLowerCase() === creds.email.toLowerCase() &&
+      this.deps.refresh
+    ) {
+      try {
+        await this.deps.refresh(current.value);
+        return current.value;
+      } catch {
+        // Fall through to a fresh sign-in.
       }
-    );
-    const data = (await res.json().catch(() => ({}))) as {
-      idToken?: string;
-      refreshToken?: string;
-      expiresIn?: string;
-    };
-    if (!res.ok || !data.idToken || !data.refreshToken) {
+    }
+    try {
+      return await this.deps.signIn(creds);
+    } catch {
       // Deliberately no provider detail: never echo credential-adjacent errors.
       throw httpError(
         503,
         'Server account sign-in failed. Check AURA_SERVER_EMAIL / AURA_SERVER_PASSWORD in Vercel env vars.'
       );
     }
-    this.cached = {
-      idToken: data.idToken,
-      refreshToken: data.refreshToken,
-      expiresAtMs: this.now() + Number(data.expiresIn || 3600) * 1000,
-    };
-    return data.idToken;
-  }
-
-  private async refresh(refreshToken: string): Promise<string> {
-    const res = await this.fetchFn()(
-      `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(this.deps.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          grant_type: 'refresh_token',
-          refresh_token: refreshToken,
-        }).toString(),
-      }
-    );
-    const data = (await res.json().catch(() => ({}))) as {
-      id_token?: string;
-      refresh_token?: string;
-      expires_in?: string;
-    };
-    if (!res.ok || !data.id_token) throw new Error('refresh failed');
-    this.cached = {
-      idToken: data.id_token,
-      refreshToken: data.refresh_token || refreshToken,
-      expiresAtMs: this.now() + Number(data.expires_in || 3600) * 1000,
-    };
-    return data.id_token;
   }
 }
 
-let sharedManager: ServerTokenManager | null = null;
-export function serverTokenManager(): ServerTokenManager {
-  if (!sharedManager) {
-    sharedManager = new ServerTokenManager({
-      apiKey: firebaseConfig().apiKey,
+// ---------------------------------------------------------------------------
+// Firebase app / auth / firestore singletons (per warm instance)
+// ---------------------------------------------------------------------------
+
+const SERVER_APP_NAME = 'aura-server';
+let serverApp: FirebaseApp | null = null;
+let serverAuth: Auth | null = null;
+let serverFirestore: Firestore | null = null;
+
+function getServerApp(): FirebaseApp {
+  if (serverApp) return serverApp;
+  const existing = getApps().find((a) => a.name === SERVER_APP_NAME);
+  if (existing) {
+    serverApp = existing;
+    return existing;
+  }
+  const cfg = firebaseConfig();
+  serverApp = initializeApp(
+    {
+      apiKey: cfg.apiKey,
+      authDomain: cfg.authDomain,
+      projectId: cfg.projectId,
+      appId: cfg.appId,
+      storageBucket: cfg.storageBucket,
+      messagingSenderId: cfg.messagingSenderId,
+    },
+    SERVER_APP_NAME
+  );
+  return serverApp;
+}
+
+function getServerAuth(): Auth {
+  if (serverAuth) return serverAuth;
+  const app = getServerApp();
+  try {
+    serverAuth = initializeAuth(app, { persistence: inMemoryPersistence });
+  } catch {
+    // Already initialized (e.g. module reloaded on a warm instance).
+    serverAuth = getAuth(app);
+  }
+  return serverAuth;
+}
+
+function getServerFirestore(): Firestore {
+  if (serverFirestore) return serverFirestore;
+  const app = getServerApp();
+  const dbId = firebaseConfig().firestoreDatabaseId;
+  // Long polling is the reliable transport in serverless Node, where the
+  // default WebChannel streaming can stall or be cut off between invocations.
+  serverFirestore = dbId
+    ? initializeFirestore(app, { experimentalForceLongPolling: true }, dbId)
+    : initializeFirestore(app, { experimentalForceLongPolling: true });
+  return serverFirestore;
+}
+
+let sharedSession: ServerAuthSession<Firestore> | null = null;
+function serverSession(): ServerAuthSession<Firestore> {
+  if (!sharedSession) {
+    sharedSession = new ServerAuthSession<Firestore>({
       credentials: () => serverCredentialsFromEnv(),
+      currentSession: () => {
+        const user = getServerAuth().currentUser;
+        if (!user?.email) return null;
+        return { email: user.email, value: getServerFirestore() };
+      },
+      signIn: async (creds) => {
+        const auth = getServerAuth();
+        await setPersistence(auth, inMemoryPersistence).catch(() => undefined);
+        await signInWithEmailAndPassword(auth, creds.email, creds.password);
+        return getServerFirestore();
+      },
+      refresh: async () => {
+        const user = getServerAuth().currentUser;
+        if (!user) throw new Error('no current user');
+        // Returns the cached token, refreshing it first if it has expired.
+        await user.getIdToken();
+      },
     });
   }
-  return sharedManager;
+  return sharedSession;
 }
 
 // ---------------------------------------------------------------------------
-// Firestore REST client acting as the server user
+// Backend abstraction (real SDK implementation + test fakes)
 // ---------------------------------------------------------------------------
 
-export interface Tx {
+export interface ListedDoc {
+  id: string;
+  path: string;
+  data: Record<string, unknown>;
+}
+
+export interface RawTx {
   get(path: string): Promise<Record<string, unknown> | null>;
-  list(collectionPath: string): Promise<Array<{ id: string; path: string; data: Record<string, unknown> }>>;
   set(path: string, data: Record<string, unknown>, opts?: { merge?: boolean }): void;
   update(path: string, data: Record<string, unknown>): void;
   delete(path: string): void;
 }
 
-function encodePath(path: string): string {
-  return path.split('/').map(encodeURIComponent).join('/');
+export interface FirestoreBackend {
+  getDoc(path: string): Promise<Record<string, unknown> | null>;
+  listDocs(collectionPath: string): Promise<ListedDoc[]>;
+  updateDoc(path: string, data: Record<string, unknown>): Promise<void>;
+  transact<T>(fn: (raw: RawTx) => Promise<T>): Promise<T>;
+}
+
+function backendFromFirestore(db: Firestore): FirestoreBackend {
+  const ref = (path: string): DocumentReference => doc(db, path);
+  return {
+    async getDoc(path) {
+      const snap = await sdkGetDoc(ref(path));
+      return snap.exists() ? normalizeData(snap.data()) : null;
+    },
+    async listDocs(collectionPath) {
+      const snap = await getDocs(query(collection(db, collectionPath), limit(100)));
+      return snap.docs.map((d) => ({
+        id: d.id,
+        path: d.ref.path,
+        data: normalizeData(d.data()),
+      }));
+    },
+    async updateDoc(path, data) {
+      await sdkUpdateDoc(ref(path), materializeData(data));
+    },
+    async transact(fn) {
+      return sdkRunTransaction(
+        db,
+        async (transaction: Transaction) => {
+          const raw: RawTx = {
+            async get(path) {
+              const snap = await transaction.get(ref(path));
+              return snap.exists() ? normalizeData(snap.data()) : null;
+            },
+            set(path, data, opts) {
+              transaction.set(ref(path), materializeData(data), {
+                merge: Boolean(opts?.merge),
+              });
+            },
+            update(path, data) {
+              transaction.update(ref(path), materializeData(data));
+            },
+            delete(path) {
+              transaction.delete(ref(path));
+            },
+          };
+          return fn(raw);
+        },
+        { maxAttempts: 3 }
+      );
+    },
+  };
+}
+
+function mapFirestoreError(err: unknown, context: string): Error {
+  const statusCode = (err as { statusCode?: unknown })?.statusCode;
+  if (typeof statusCode === 'number') return err as Error; // our httpError
+  const code = String((err as { code?: unknown })?.code || '');
+  if (code === 'permission-denied') {
+    return httpError(
+      503,
+      'Firestore rules denied the server write. Confirm the server account is claimed/verified and the latest firestore.rules is deployed.'
+    );
+  }
+  return httpError(502, `Firestore ${context} failed${code ? ` (${code})` : ''}.`);
+}
+
+// ---------------------------------------------------------------------------
+// ServerDb — interface preserved for orders.ts / cancel.ts / webhook.ts
+// ---------------------------------------------------------------------------
+
+export interface Tx {
+  get(path: string): Promise<Record<string, unknown> | null>;
+  list(collectionPath: string): Promise<ListedDoc[]>;
+  set(path: string, data: Record<string, unknown>, opts?: { merge?: boolean }): void;
+  update(path: string, data: Record<string, unknown>): void;
+  delete(path: string): void;
+}
+
+export interface PendingWrite {
+  kind: 'set' | 'update' | 'delete';
+  path: string;
+  data?: Record<string, unknown>;
+  merge?: boolean;
 }
 
 export class ServerDb {
-  constructor(private readonly tokens: ServerTokenManager = serverTokenManager()) {}
+  constructor(
+    private readonly ensureBackend: () => Promise<FirestoreBackend> = async () =>
+      backendFromFirestore(await serverSession().ensure())
+  ) {}
 
-  private async request(
-    url: string,
-    init: { method?: string; body?: unknown } = {}
-  ): Promise<{ status: number; json: Record<string, unknown> }> {
-    const token = await this.tokens.getToken();
-    const res = await fetch(url, {
-      method: init.method ?? 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    return { status: res.status, json };
+  async getDoc(path: string): Promise<Record<string, unknown> | null> {
+    const backend = await this.ensureBackend();
+    try {
+      return await backend.getDoc(path);
+    } catch (err) {
+      throw mapFirestoreError(err, `read for ${path}`);
+    }
   }
 
-  async getDoc(
-    path: string,
-    transaction?: string
-  ): Promise<Record<string, unknown> | null> {
-    const qs = transaction ? `?transaction=${encodeURIComponent(transaction)}` : '';
-    const { status, json } = await this.request(
-      `${documentsBase()}/${encodePath(path)}${qs}`
-    );
-    if (status === 404) return null;
-    if (status !== 200) {
-      throw httpError(502, `Firestore read failed for ${path} (${status}).`);
+  async listDocs(collectionPath: string): Promise<ListedDoc[]> {
+    const backend = await this.ensureBackend();
+    try {
+      return await backend.listDocs(collectionPath);
+    } catch (err) {
+      throw mapFirestoreError(err, `list for ${collectionPath}`);
     }
-    return decodeFields((json.fields as Record<string, RestValue>) ?? {});
-  }
-
-  async listDocs(
-    collectionPath: string,
-    transaction?: string
-  ): Promise<Array<{ id: string; path: string; data: Record<string, unknown> }>> {
-    const params = new URLSearchParams({ pageSize: '100' });
-    if (transaction) params.set('transaction', transaction);
-    const { status, json } = await this.request(
-      `${documentsBase()}/${encodePath(collectionPath)}?${params.toString()}`
-    );
-    if (status !== 200) {
-      throw httpError(502, `Firestore list failed for ${collectionPath} (${status}).`);
-    }
-    const docs = (json.documents as Array<Record<string, unknown>>) ?? [];
-    return docs.map((d) => {
-      const name = String(d.name || '');
-      const rel = name.split('/documents/')[1] ?? name;
-      return {
-        id: rel.split('/').pop() ?? rel,
-        path: rel,
-        data: decodeFields((d.fields as Record<string, RestValue>) ?? {}),
-      };
-    });
   }
 
   /** Non-transactional partial update (e.g. refund status after the fact). */
   async updateDoc(path: string, data: Record<string, unknown>): Promise<void> {
-    const writes = buildCommitWrites(databaseResource(), [
-      { kind: 'update', path, data },
-    ]);
-    const { status } = await this.request(`${documentsBase()}:commit`, {
-      method: 'POST',
-      body: { writes },
-    });
-    if (status !== 200) {
-      throw httpError(502, `Firestore update failed for ${path} (${status}).`);
+    const backend = await this.ensureBackend();
+    try {
+      await backend.updateDoc(path, data);
+    } catch (err) {
+      throw mapFirestoreError(err, `update for ${path}`);
     }
   }
 
   /**
-   * Read-write transaction over REST: beginTransaction → reads bound to the
-   * transaction → commit buffered writes. Retries the whole function on
-   * ABORTED (concurrent modification), like the Admin SDK did.
+   * Transaction with buffered writes: fn reads through the SDK transaction
+   * and queues writes; queued writes are applied, in order, only after fn
+   * resolves — so every read happens before any write, as SDK transactions
+   * require. tx.list discovers doc paths with a non-transactional list
+   * (SDK transactions cannot query), then re-reads each doc inside the
+   * transaction so those docs join the transaction's read set.
    */
-  async runTransaction<T>(fn: (tx: Tx) => Promise<T>, attempts = 3): Promise<T> {
-    let lastError: unknown = null;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      const begin = await this.request(`${documentsBase()}:beginTransaction`, {
-        method: 'POST',
-        body: { options: { readWrite: {} } },
-      });
-      if (begin.status !== 200 || typeof begin.json.transaction !== 'string') {
-        throw httpError(502, `Firestore transaction could not start (${begin.status}).`);
-      }
-      const transaction = begin.json.transaction as string;
-      const writes: PendingWrite[] = [];
-      const tx: Tx = {
-        get: (p) => this.getDoc(p, transaction),
-        list: (p) => this.listDocs(p, transaction),
-        set: (p, data, opts) =>
-          writes.push({ kind: 'set', path: p, data, merge: opts?.merge }),
-        update: (p, data) => writes.push({ kind: 'update', path: p, data }),
-        delete: (p) => writes.push({ kind: 'delete', path: p }),
-      };
-      try {
-        const result = await fn(tx);
-        const commit = await this.request(`${documentsBase()}:commit`, {
-          method: 'POST',
-          body: {
-            transaction,
-            writes: buildCommitWrites(databaseResource(), writes),
+  async runTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const backend = await this.ensureBackend();
+    try {
+      return await backend.transact(async (raw) => {
+        const writes: PendingWrite[] = [];
+        const tx: Tx = {
+          get: (p) => raw.get(p),
+          list: async (collectionPath) => {
+            const discovered = await backend.listDocs(collectionPath);
+            const docs: ListedDoc[] = [];
+            for (const d of discovered) {
+              const data = await raw.get(d.path);
+              if (data) docs.push({ id: d.id, path: d.path, data });
+            }
+            return docs;
           },
-        });
-        if (commit.status === 200) return result;
-        const errObj = commit.json.error as { status?: string; message?: string } | undefined;
-        if (errObj?.status === 'ABORTED' && attempt < attempts) {
-          lastError = new Error('transaction aborted; retrying');
-          continue;
+          set: (p, data, opts) =>
+            writes.push({ kind: 'set', path: p, data, merge: opts?.merge }),
+          update: (p, data) => writes.push({ kind: 'update', path: p, data }),
+          delete: (p) => writes.push({ kind: 'delete', path: p }),
+        };
+        const result = await fn(tx);
+        for (const w of writes) {
+          if (w.kind === 'set') raw.set(w.path, w.data ?? {}, { merge: w.merge });
+          else if (w.kind === 'update') raw.update(w.path, w.data ?? {});
+          else raw.delete(w.path);
         }
-        if (errObj?.status === 'PERMISSION_DENIED') {
-          throw httpError(
-            503,
-            'Firestore rules denied the server write. Confirm the server account is claimed/verified and the latest firestore.rules is deployed.'
-          );
-        }
-        throw httpError(
-          502,
-          `Firestore commit failed (${commit.status}${errObj?.status ? ` ${errObj.status}` : ''}).`
-        );
-      } catch (err) {
-        // Best-effort rollback; ignore failures (transaction expires anyway).
-        await this.request(`${documentsBase()}:rollback`, {
-          method: 'POST',
-          body: { transaction },
-        }).catch(() => undefined);
-        throw err;
-      }
+        return result;
+      });
+    } catch (err) {
+      throw mapFirestoreError(err, 'transaction');
     }
-    throw lastError instanceof Error ? lastError : httpError(502, 'Firestore transaction failed.');
   }
 }
 
@@ -528,7 +577,7 @@ export async function callerIsAdmin(caller: Caller): Promise<boolean> {
   if (!caller.emailVerified) return false;
   if (isAdminEmail(caller.email)) return true;
   // Rules allow a user to get their own admins/{uid} doc — read it with the
-  // caller's own token, no server credential needed.
+  // caller's own token (plain document GET is rules-evaluated over REST).
   const res = await fetch(
     `${documentsBase()}/admins/${encodeURIComponent(caller.uid)}`,
     { headers: { Authorization: `Bearer ${caller.idToken}` } }

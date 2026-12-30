@@ -4,10 +4,9 @@ import {
   type CurrencyCode,
   type DeliveryOptionId,
 } from '../../shared/pricing.js';
-import { adminDb, type Caller } from './admin.js';
+import { serverDb, serverGetter, type Caller } from './serverDb.js';
 import { httpError } from './http.js';
 import {
-  dbGetter,
   encodeMetadataItems,
   encodeShipping,
   normalizeLines,
@@ -96,7 +95,7 @@ export async function initializePaystackTransaction(params: {
 
   const lines = normalizeLines(input.items);
   const shipping = normalizeShipping(input.shipping);
-  const quote = await quoteOrder(dbGetter(adminDb()), {
+  const quote = await quoteOrder(serverGetter(serverDb()), {
     uid: caller.uid,
     lines,
     deliveryOptionId,

@@ -5,6 +5,13 @@ import { FancyCartIcon } from '../components/FancyCartIcon';
 import { StorefrontFooter } from '../components/StorefrontFooter';
 import { TopAppBar } from '../components/TopAppBar';
 import { useAura } from '../context/AuraContext';
+import { cartItemKey } from '../lib/cartKey';
+import {
+  CLIENT_TAX_RATE,
+  computeTotals,
+  earnedPointsForSubtotal,
+  isGoldMember,
+} from '../lib/pricing';
 
 export function CartScreen() {
   const {
@@ -33,10 +40,19 @@ export function CartScreen() {
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [promoFeedback, setPromoFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const isGoldMember = points >= 500 || annualSpend >= 1000;
-  const estimatedShipping = cartSubtotal > 0 ? 15 : 0;
-  const orderTotal = Math.max(0, cartSubtotal + estimatedShipping - cartDiscount);
-  const earnedPoints = cartSubtotal > 0 ? Math.max(10, Math.round(cartSubtotal * 0.2)) : 0;
+  const goldMember = isGoldMember(points, annualSpend);
+  // Same pricing module as checkout/server: standard delivery + tax.
+  const totals = computeTotals({
+    subtotalUsd: cartSubtotal,
+    goldDiscount: false,
+    promoDiscountUsd: cartDiscount,
+    deliveryOptionId: 'standard',
+    taxRate: CLIENT_TAX_RATE,
+  });
+  const estimatedShipping = totals.shippingUsd;
+  const estimatedTax = totals.taxUsd;
+  const orderTotal = totals.totalUsd;
+  const earnedPoints = cartSubtotal > 0 ? earnedPointsForSubtotal(cartSubtotal) : 0;
   const hasStockIssue = cart.some((item) => {
     const live = products.find((p) => p.id === item.productId);
     return live ? live.stockCount <= 0 || item.quantity > live.stockCount : false;
@@ -75,7 +91,7 @@ export function CartScreen() {
             </div>
             <div className="flex flex-col gap-0.5 min-w-0">
               <h2 className="font-title text-title-md text-ink">
-                {isGoldMember ? 'Aura Gold Perk' : 'Aura Loyalty Rewards'}
+                {goldMember ? 'Aura Gold Perk' : 'Aura Loyalty Rewards'}
               </h2>
               <p className="text-body-sm text-ink-2">
                 {earnedPoints > 0
@@ -160,7 +176,7 @@ export function CartScreen() {
                 const exceedsStock = live ? !isItemOutOfStock && item.quantity > live.stockCount : false;
                 return (
                 <li
-                  key={item.productId}
+                  key={item.id ?? cartItemKey(item)}
                   className="flex items-center gap-gutter-md rounded-lg border border-line bg-surface p-gutter-md"
                 >
                   <button
@@ -198,7 +214,7 @@ export function CartScreen() {
                   {editMode ? (
                     <button
                       type="button"
-                      onClick={() => removeFromCart(item.productId)}
+                      onClick={() => removeFromCart(item.id ?? cartItemKey(item))}
                       aria-label={`Remove ${item.title}`}
                       className="rounded-full bg-danger/10 text-danger px-gutter-md py-gutter-xs font-label text-label-md hover:bg-danger hover:text-on-danger transition-colors cursor-pointer shrink-0"
                     >
@@ -208,7 +224,7 @@ export function CartScreen() {
                     <div className="inline-flex items-center gap-gutter-sm rounded-full bg-surface-2 border border-line px-gutter-sm py-gutter-xs shrink-0">
                       <button
                         type="button"
-                        onClick={() => updateCartQuantity(item.productId, -1)}
+                        onClick={() => updateCartQuantity(item.id ?? cartItemKey(item), -1)}
                         aria-label="Decrease quantity"
                         className="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line cursor-pointer"
                       >
@@ -219,7 +235,7 @@ export function CartScreen() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateCartQuantity(item.productId, 1)}
+                        onClick={() => updateCartQuantity(item.id ?? cartItemKey(item), 1)}
                         aria-label="Increase quantity"
                         className="w-6 h-6 rounded-full flex items-center justify-center text-ink hover:bg-line cursor-pointer"
                       >
@@ -317,7 +333,7 @@ export function CartScreen() {
                   live?.compareAtPrice && live.compareAtPrice > item.price
                 );
                 return (
-                  <li key={item.productId} className="flex items-center justify-between gap-gutter-md">
+                  <li key={item.id ?? cartItemKey(item)} className="flex items-center justify-between gap-gutter-md">
                     <span className="text-body-sm text-ink-2">
                       {item.title} · Qty {item.quantity} · {item.variantSummary}
                     </span>
@@ -348,11 +364,17 @@ export function CartScreen() {
                 {formatPrice(estimatedShipping)}
               </dd>
             </div>
+            {estimatedTax > 0 && (
+              <div className="flex items-center justify-between">
+                <dt className="text-body-md text-ink-2">Estimated Tax</dt>
+                <dd className="text-body-md text-ink tabular-nums">{formatPrice(estimatedTax)}</dd>
+              </div>
+            )}
             {cartDiscount > 0 && (
               <div className="flex items-center justify-between">
                 <dt className="text-body-md text-ink-2">
                   {appliedPromo
-                    ? isGoldMember
+                    ? goldMember
                       ? `Gold + ${appliedPromo.code}`
                       : `Promo (${appliedPromo.code})`
                     : 'Aura Gold Discount'}

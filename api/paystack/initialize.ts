@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { verifyCaller } from '../_lib/admin.js';
+import { verifyCaller } from '../_lib/serverDb.js';
 import { clientIp, rateLimit, statusOf } from '../_lib/http.js';
 import { initializePaystackTransaction, type InitializePaystackInput } from '../_lib/paystack.js';
 

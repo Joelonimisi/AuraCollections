@@ -1,5 +1,5 @@
 // Lightweight status endpoint support — deliberately imports nothing heavy
-// (no firebase-admin) so /api/paystack/config stays a cold-start-cheap probe.
+// (no Firestore access) so /api/paystack/config stays a cold-start-cheap probe.
 export function getPaystackPublicStatus() {
   const key = (process.env.PAYSTACK_SECRET_KEY || '').trim();
   const configured = Boolean(key && key !== 'MY_PAYSTACK_SECRET_KEY');

@@ -55,10 +55,10 @@ export const DELIVERY_LABELS: Record<DeliveryOptionId, { label: string; etaText:
   green: { label: 'Carbon Neutral Green Delivery', etaText: 'Arrives in 3–4 business days via Electric Courier' },
 };
 
-/** Tax rate applied to the merchandise subtotal. Legacy 8% until Batch 4;
+/** Tax rate applied to the merchandise subtotal. Default 0 (Nigeria-first, no US-style sales tax);
  *  override server-side with AURA_TAX_RATE and client-side with
  *  VITE_AURA_TAX_RATE so both sides agree. */
-export const DEFAULT_TAX_RATE = 0.08; // Batch 4 flips this to 0 with the NGN-first client defaults
+export const DEFAULT_TAX_RATE = 0;
 
 export function taxRateFromEnv(env: Record<string, string | undefined>): number {
   const raw = Number(env.AURA_TAX_RATE ?? env.VITE_AURA_TAX_RATE);

@@ -2,7 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { adminDb, verifyCaller } from './api/_lib/admin.js';
+import { callerIsAdmin, serverDb, verifyCaller } from './api/_lib/serverDb.js';
+import { cancelOrder } from './api/_lib/cancel.js';
 import { httpError, statusOf } from './api/_lib/http.js';
 import { completePaidOrder } from './api/_lib/orders.js';
 import {
@@ -12,11 +13,40 @@ import {
   verifyPaystackTransaction,
 } from './api/_lib/paystack.js';
 import { getPaystackPublicStatus } from './api/_lib/paystackStatus.js';
+import { getPaystackSecretKey } from './api/_lib/paystack.js';
+import { verifyPaystackSignature } from './api/_lib/webhook.js';
 import { fetchMediaAssetBinary } from './api/_lib/media.js';
 
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+  // Webhook needs the raw body for HMAC verification — register before JSON.
+  app.post('/api/paystack/webhook', express.raw({ type: '*/*', limit: '256kb' }), async (req, res) => {
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+    const signature = req.headers['x-paystack-signature'];
+    if (!verifyPaystackSignature(rawBody, typeof signature === 'string' ? signature : undefined, getPaystackSecretKey())) {
+      res.status(401).json({ error: 'Invalid signature' });
+      return;
+    }
+    let event: { event?: string; data?: { reference?: string } };
+    try { event = JSON.parse(rawBody); } catch { res.status(400).json({ error: 'Invalid JSON' }); return; }
+    if (event.event !== 'charge.success' || !event.data?.reference) {
+      res.status(200).json({ received: true, ignored: true });
+      return;
+    }
+    try {
+      const tx = await fetchVerifiedTransaction(event.data.reference);
+      await completePaidOrder(serverDb(), {
+        reference: tx.reference, channel: tx.channel,
+        metadata: tx.metadata, customerEmail: tx.customerEmail,
+      });
+      res.status(200).json({ received: true });
+    } catch (err) {
+      const code = statusOf(err);
+      if (code >= 400 && code < 500) { res.status(200).json({ received: true, completable: false }); return; }
+      res.status(500).json({ error: 'Webhook processing failed' });
+    }
+  });
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/media', async (req, res) => {
@@ -81,7 +111,7 @@ async function startServer() {
       if (tx.metadata.userId !== caller.uid) {
         throw httpError(403, 'Payment reference does not belong to the signed-in account.');
       }
-      const result = await completePaidOrder(adminDb(), {
+      const result = await completePaidOrder(serverDb(), {
         reference: tx.reference,
         channel: tx.channel,
         metadata: tx.metadata,
@@ -91,6 +121,20 @@ async function startServer() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to complete order.';
       res.status(statusOf(err)).json({ error: message });
+    }
+  });
+
+  app.post('/api/orders/cancel', async (req, res) => {
+    try {
+      const caller = await verifyCaller(req.headers.authorization, { requireVerified: true });
+      const result = await cancelOrder(serverDb(), {
+        caller,
+        callerIsAdmin: await callerIsAdmin(caller),
+        orderId: String(req.body?.orderId || ''),
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      res.status(statusOf(err)).json({ error: err instanceof Error ? err.message : 'Unable to cancel order.' });
     }
   });
 

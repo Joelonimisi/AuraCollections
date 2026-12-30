@@ -6,9 +6,10 @@ export type ScreenName =
   | 'checkout'
   | 'profile'
   | 'settings'
-  | 'admin';
+  | 'admin'
+  | 'notfound';
 
-export type NotificationTargetScreen = Exclude<ScreenName, 'admin'>;
+export type NotificationTargetScreen = Exclude<ScreenName, 'admin' | 'notfound'>;
 
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'NGN';
 
@@ -97,6 +98,8 @@ export interface PromoCode {
 }
 
 export interface CartItem {
+  /** Composite variant key (productId__size__color); legacy docs use productId. */
+  id?: string;
   productId: string;
   title: string;
   metaLine: string;
@@ -196,6 +199,8 @@ export interface ShippingAddress {
   city: string;
   state: string;
   postalCode: string;
+  phone: string;
+  country: string;
 }
 
 export interface UserProfileDoc {

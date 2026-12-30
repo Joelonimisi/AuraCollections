@@ -122,3 +122,25 @@ export async function completeOrderOnServer(
   });
   return parseJsonOrThrow<CompleteOrderResponse>(res);
 }
+
+export interface CancelOrderResponse {
+  orderId: string;
+  status: string;
+  alreadyCancelled: boolean;
+  restocked: boolean;
+  refundStatus: 'none' | 'pending' | 'refunded' | 'failed';
+  refundMessage?: string;
+}
+
+/** Server cancels with restock-once + Paystack refund when paid. */
+export async function cancelOrderOnServer(
+  idToken: string,
+  orderId: string
+): Promise<CancelOrderResponse> {
+  const res = await fetch('/api/orders/cancel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ orderId }),
+  });
+  return parseJsonOrThrow<CancelOrderResponse>(res);
+}

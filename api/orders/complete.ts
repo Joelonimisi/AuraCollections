@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { adminDb, verifyCaller } from '../_lib/admin.js';
+import { serverDb, verifyCaller } from '../_lib/serverDb.js';
 import { clientIp, httpError, rateLimit, statusOf } from '../_lib/http.js';
 import { completePaidOrder } from '../_lib/orders.js';
 import { fetchVerifiedTransaction } from '../_lib/paystack.js';
@@ -17,8 +17,8 @@ function authHeader(req: VercelRequest): string | undefined {
 }
 
 // Server-side order completion: verifies the Paystack transaction (exact
-// amount + currency), then creates the order exactly once in an Admin
-// transaction. Replaces the old client-trusted Firestore order writes.
+// amount + currency), then creates the order exactly once in a server-user
+// Firestore REST transaction. Replaces the old client-trusted Firestore order writes.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
   try {
@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (tx.metadata.userId !== caller.uid) {
       throw httpError(403, 'Payment reference does not belong to the signed-in account.');
     }
-    const result = await completePaidOrder(adminDb(), {
+    const result = await completePaidOrder(serverDb(), {
       reference: tx.reference,
       channel: tx.channel,
       metadata: tx.metadata,

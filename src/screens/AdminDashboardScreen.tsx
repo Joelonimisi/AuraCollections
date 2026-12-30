@@ -55,6 +55,11 @@ const CATEGORIES: ProductCategory[] = [
 
 const DEFAULT_FALLBACK_IMAGE = IMG_SILK_SLIP;
 
+function parseList(text: string, fallback: string[]): string[] {
+  const items = text.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 10);
+  return items.length > 0 ? items : fallback;
+}
+
 export function AdminDashboardScreen() {
   const {
     user,
@@ -95,6 +100,10 @@ export function AdminDashboardScreen() {
   const [image, setImage] = useState(DEFAULT_FALLBACK_IMAGE);
   const [material, setMaterial] = useState('100% Organic Silk');
   const [origin, setOrigin] = useState('Made in Italy');
+  const [sizeOptionsText, setSizeOptionsText] = useState('S, M, L');
+  const [colorOptionsText, setColorOptionsText] = useState('Obsidian, Ivory');
+  const [collectionIdsText, setCollectionIdsText] = useState('');
+  const [description, setDescription] = useState('');
   const [inDiscoverDrops, setInDiscoverDrops] = useState(false);
   const [inTrendingToday, setInTrendingToday] = useState(true);
   const [inShopGrid, setInShopGrid] = useState(true);
@@ -244,6 +253,10 @@ export function AdminDashboardScreen() {
     setImage(p.image);
     setMaterial(p.specs.material);
     setOrigin(p.specs.origin);
+    setSizeOptionsText(p.sizeOptions.join(', '));
+    setColorOptionsText(p.colorOptions.join(', '));
+    setCollectionIdsText(p.collectionIds.join(', '));
+    setDescription(p.craftsmanshipSummary);
     setInDiscoverDrops(p.inDiscoverDrops);
     setInTrendingToday(p.inTrendingToday);
     setInShopGrid(p.inShopGrid);
@@ -261,6 +274,10 @@ export function AdminDashboardScreen() {
     setBadge('New');
     setMaterial('100% Organic Silk');
     setOrigin('Made in Italy');
+    setSizeOptionsText('S, M, L');
+    setColorOptionsText('Obsidian, Ivory');
+    setCollectionIdsText('');
+    setDescription('');
     setInDiscoverDrops(false);
     setInTrendingToday(true);
     setInShopGrid(true);
@@ -299,13 +316,13 @@ export function AdminDashboardScreen() {
         badge: badge.trim() || undefined,
         badgeVariant: badge.trim() === 'New' || badge.trim() === 'New Drop' ? 'primary' : 'surface',
         image: image.trim(),
-        sizeOptions: existing?.sizeOptions ?? ['S', 'M', 'L'],
-        colorOptions: existing?.colorOptions ?? ['Obsidian', 'Ivory'],
-        defaultSize: existing?.defaultSize ?? 'M',
-        defaultColor: existing?.defaultColor ?? 'Obsidian',
+        sizeOptions: parseList(sizeOptionsText, ['S', 'M', 'L']),
+        colorOptions: parseList(colorOptionsText, ['Obsidian', 'Ivory']),
+        defaultSize: parseList(sizeOptionsText, ['M'])[0],
+        defaultColor: parseList(colorOptionsText, ['Obsidian'])[0],
         shippingNote: `${category} · In Stock`,
         discoverTags: existing?.discoverTags ?? ['Curated'],
-        collectionIds: existing?.collectionIds ?? [],
+        collectionIds: parseList(collectionIdsText, []),
         inDiscoverDrops,
         inTrendingToday,
         inShopGrid,
@@ -318,7 +335,7 @@ export function AdminDashboardScreen() {
           origin: origin.trim() || 'Crafted in Italy',
         },
         craftsmanshipSummary:
-          existing?.craftsmanshipSummary ||
+          description.trim() ||
           'Crafted in small batches using certified natural materials and precision finishing.',
         craftsmanshipHighlights: existing?.craftsmanshipHighlights ?? [
           'Ethically sourced materials',
@@ -334,6 +351,10 @@ export function AdminDashboardScreen() {
   };
 
   const handleDeleteProduct = async (id: string) => {
+    const product = products.find((p) => p.id === id);
+    if (!window.confirm(`Delete "${product?.title ?? id}" from the catalog? This cannot be undone.`)) {
+      return;
+    }
     setBusy(true);
     try {
       await adminDeleteProduct(id);
@@ -828,6 +849,50 @@ export function AdminDashboardScreen() {
                   placeholder="New Drop"
                   value={badge}
                   onChange={(e) => setBadge(e.target.value)}
+                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-2">Sizes (comma-separated)</span>
+                <input
+                  type="text"
+                  placeholder="XS, S, M, L"
+                  value={sizeOptionsText}
+                  onChange={(e) => setSizeOptionsText(e.target.value)}
+                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-2">Colors (comma-separated)</span>
+                <input
+                  type="text"
+                  placeholder="Obsidian, Ivory"
+                  value={colorOptionsText}
+                  onChange={(e) => setColorOptionsText(e.target.value)}
+                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-2">Collections (comma-separated IDs)</span>
+                <input
+                  type="text"
+                  placeholder="silk-satin, evening-gala"
+                  value={collectionIdsText}
+                  onChange={(e) => setCollectionIdsText(e.target.value)}
+                  className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-ink-2">Description</span>
+                <input
+                  type="text"
+                  placeholder="Craftsmanship summary shown on the product page"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                   className="rounded-md bg-surface-2 border border-line px-gutter-md py-gutter-sm text-body-md text-ink"
                 />
               </label>

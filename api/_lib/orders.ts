@@ -1,4 +1,3 @@
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
   aggregateQuantities,
   amountSubunitFor,
@@ -15,6 +14,7 @@ import {
   type PromoTerms,
 } from '../../shared/pricing.js';
 import { httpError } from './http.js';
+import { SERVER_TIMESTAMP, type ServerDb } from './serverDb.js';
 
 export interface CheckoutLine {
   productId: string;
@@ -148,16 +148,29 @@ export interface Quote {
   userRedemptions: number;
   points: number;
   annualSpend: number;
+  profileExists: boolean;
   stockByProduct: Map<string, number>;
 }
 
 function promoTermsFrom(data: Record<string, unknown>): PromoTerms {
-  const expires = data.expiresAt as { toMillis?: () => number } | undefined;
+  const expiresRaw = data.expiresAt as
+    | string
+    | number
+    | { toMillis?: () => number }
+    | undefined;
+  const expiresAtMs =
+    typeof expiresRaw === 'string'
+      ? Date.parse(expiresRaw) || null
+      : typeof expiresRaw === 'number'
+        ? expiresRaw
+        : expiresRaw?.toMillis
+          ? expiresRaw.toMillis()
+          : null;
   return {
     type: data.type === 'fixed' ? 'fixed' : 'percent',
     value: Number(data.value || 0),
     active: Boolean(data.active),
-    expiresAtMs: expires?.toMillis ? expires.toMillis() : null,
+    expiresAtMs,
     usageLimit: typeof data.usageLimit === 'number' ? data.usageLimit : null,
     perUserLimit: typeof data.perUserLimit === 'number' ? data.perUserLimit : null,
     usedCount: Number(data.usedCount || 0),
@@ -237,14 +250,7 @@ export async function quoteOrder(
 
   return {
     breakdown, items, itemsSummary, appliedPromoCode, promo,
-    userRedemptions, points, annualSpend, stockByProduct,
-  };
-}
-
-export function dbGetter(db: Firestore): Getter {
-  return async (path) => {
-    const snap = await db.doc(path).get();
-    return snap.exists ? (snap.data() as Record<string, unknown>) : null;
+    userRedemptions, points, annualSpend, profileExists: Boolean(profile), stockByProduct,
   };
 }
 
@@ -262,7 +268,7 @@ export interface CompletedOrder {
  * consumedReferences/{reference} doc is the idempotency lock.
  */
 export async function completePaidOrder(
-  db: Firestore,
+  db: ServerDb,
   params: {
     reference: string;
     channel: string;
@@ -283,25 +289,21 @@ export async function completePaidOrder(
   const orderId = `ORD-${suffix}`;
 
   return db.runTransaction(async (tx) => {
-    const consumedRef = db.collection('consumedReferences').doc(reference);
-    const consumed = await tx.get(consumedRef);
-    if (consumed.exists) {
-      const existingId = String(consumed.data()?.orderId || orderId);
-      const existing = await tx.get(db.collection('orders').doc(existingId));
-      const profile = await tx.get(db.collection('users').doc(metadata.userId));
+    const consumed = await tx.get(`consumedReferences/${reference}`);
+    if (consumed) {
+      const existingId = String(consumed.orderId || orderId);
+      const existing = await tx.get(`orders/${existingId}`);
+      const profile = await tx.get(`users/${metadata.userId}`);
       return {
-        order: { id: existingId, ...(existing.data() as Record<string, unknown>) },
+        order: { id: existingId, ...(existing ?? {}) },
         alreadyExisted: true,
         earnedPoints: 0,
-        points: Number(profile.data()?.points || 0),
-        annualSpend: Number(profile.data()?.annualSpend || 0),
+        points: Number(profile?.points || 0),
+        annualSpend: Number(profile?.annualSpend || 0),
       };
     }
 
-    const get: Getter = async (path) => {
-      const snap = await tx.get(db.doc(path));
-      return snap.exists ? (snap.data() as Record<string, unknown>) : null;
-    };
+    const get: Getter = (path) => tx.get(path);
     // Re-price + re-validate stock/promo inside the transaction. Totals on the
     // order come from the server-set initialize metadata (what was charged);
     // a catalog price drift since initialize does not change the paid amount.
@@ -311,9 +313,9 @@ export async function completePaidOrder(
       deliveryOptionId: metadata.deliveryOptionId,
       promoCode: metadata.promoCode,
     });
-    const cartSnap = await tx.get(db.collection('users').doc(metadata.userId).collection('cartItems'));
+    const cartDocs = await tx.list(`users/${metadata.userId}/cartItems`);
 
-    const now = FieldValue.serverTimestamp();
+    const now = SERVER_TIMESTAMP;
     const addressSummary =
       `${shipping.street}${shipping.unit ? `, ${shipping.unit}` : ''}, ${shipping.city}, ${shipping.state} ${shipping.postalCode}`.slice(0, 240);
     const orderDoc: Record<string, unknown> = {
@@ -350,45 +352,75 @@ export async function completePaidOrder(
     };
     if (metadata.promoCode) orderDoc.promoCode = metadata.promoCode;
 
-    tx.set(db.collection('orders').doc(orderId), orderDoc);
-    tx.set(consumedRef, { orderId, userId: metadata.userId, createdAt: now });
+    tx.set(`orders/${orderId}`, orderDoc);
+    tx.set(`consumedReferences/${reference}`, {
+      orderId,
+      userId: metadata.userId,
+      createdAt: now,
+    });
 
     const aggregated = aggregateQuantities(lines);
     for (const [productId, qty] of aggregated) {
-      tx.update(db.collection('products').doc(productId), {
+      tx.update(`products/${productId}`, {
         stockCount: (quote.stockByProduct.get(productId) ?? 0) - qty,
         updatedAt: now,
       });
     }
-    cartSnap.docs.forEach((d) => tx.delete(d.ref));
+    cartDocs.forEach((d) => tx.delete(d.path));
 
     const nextPoints = quote.points + earnedPoints;
     const nextAnnualSpend = Math.round((quote.annualSpend + metadata.totalUsd) * 100) / 100;
-    tx.set(
-      db.collection('users').doc(metadata.userId),
-      { points: nextPoints, annualSpend: nextAnnualSpend, updatedAt: now },
-      { merge: true }
-    );
+    if (quote.profileExists) {
+      tx.update(`users/${metadata.userId}`, {
+        points: nextPoints,
+        annualSpend: nextAnnualSpend,
+        updatedAt: now,
+      });
+    } else {
+      // No profile doc yet (e.g. webhook beat the client's profile write):
+      // create a full, rules-valid profile so loyalty is not lost.
+      tx.set(`users/${metadata.userId}`, {
+        uid: metadata.userId,
+        displayName: metadata.customerName.slice(0, 80) || 'Aura Customer',
+        email: params.customerEmail.slice(0, 160),
+        currency: metadata.expectedCurrency,
+        pushNotifications: true,
+        emailNotifications: true,
+        biometricSignIn: false,
+        signatureRequired: false,
+        deliveryInstructions: '',
+        defaultAddressId: '',
+        points: nextPoints,
+        annualSpend: nextAnnualSpend,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
 
     if (metadata.promoCode && quote.promo) {
-      tx.update(db.collection('promoCodes').doc(metadata.promoCode), {
+      tx.update(`promoCodes/${metadata.promoCode}`, {
         usedCount: (quote.promo.usedCount ?? 0) + 1,
       });
       tx.set(
-        db.collection('promoRedemptions').doc(`${metadata.promoCode}_${metadata.userId}`),
-        { code: metadata.promoCode, userId: metadata.userId, count: quote.userRedemptions + 1, updatedAt: now },
+        `promoRedemptions/${metadata.promoCode}_${metadata.userId}`,
+        {
+          code: metadata.promoCode,
+          userId: metadata.userId,
+          count: quote.userRedemptions + 1,
+          updatedAt: now,
+        },
         { merge: true }
       );
     }
 
     const stamp = Date.now();
-    tx.set(db.collection('users').doc(metadata.userId).collection('activity').doc(`act_${stamp}`), {
+    tx.set(`users/${metadata.userId}/activity/act_${stamp}`, {
       actor: metadata.customerName.slice(0, 80),
       action: `placed ${orderId} (${metadata.itemsSummary}) and earned ${earnedPoints} pts`.slice(0, 240),
       dotColor: 'primary',
       createdAt: now,
     });
-    tx.set(db.collection('users').doc(metadata.userId).collection('notifications').doc(`notif_${stamp}`), {
+    tx.set(`users/${metadata.userId}/notifications/notif_${stamp}`, {
       title: `Order ${orderId} Confirmed`,
       body: `${metadata.itemsSummary} · ${DELIVERY_LABELS[metadata.deliveryOptionId].label}`.slice(0, 400),
       kind: 'order',
@@ -399,7 +431,7 @@ export async function completePaidOrder(
     });
 
     return {
-      order: { id: orderId, ...orderDoc, createdAtMs: stamp },
+      order: { id: orderId, ...orderDoc, createdAt: undefined, updatedAt: undefined, createdAtMs: stamp },
       alreadyExisted: false,
       earnedPoints,
       points: nextPoints,

@@ -7,12 +7,10 @@ import {
   limit,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -49,21 +47,9 @@ import {
   OperationType,
 } from './firebase';
 
-export const CURRENCY_CONFIG: Record<
-  CurrencyCode,
-  { symbol: string; rate: number; label: string; defaultDecimals: number }
-> = {
-  USD: { symbol: '$', rate: 1, label: 'USD ($)', defaultDecimals: 2 },
-  EUR: { symbol: '€', rate: 0.92, label: 'EUR (€)', defaultDecimals: 2 },
-  GBP: { symbol: '£', rate: 0.79, label: 'GBP (£)', defaultDecimals: 2 },
-  NGN: { symbol: '₦', rate: 1600, label: 'NGN (₦)', defaultDecimals: 0 },
-};
-
-export function convertUsdToCurrency(usdAmount: number, currency: CurrencyCode): number {
-  const cfg = CURRENCY_CONFIG[currency];
-  const raw = usdAmount * cfg.rate;
-  return currency === 'NGN' ? Math.round(raw) : Math.round(raw * 100) / 100;
-}
+export { CURRENCY_CONFIG, convertUsdToCurrency } from './pricing';
+import { CURRENCY_CONFIG } from './pricing';
+import { cartItemKey } from './cartKey';
 
 export function formatCurrencyValue(
   usdAmount: number,
@@ -133,10 +119,10 @@ export async function checkIsAdmin(user: User | null): Promise<boolean> {
 // ---------------------------------------------------------
 // Public Catalog & Reviews
 // ---------------------------------------------------------
-export async function fetchProducts(): Promise<Product[]> {
+export async function fetchProducts(limitCount = 50): Promise<Product[]> {
   const path = 'products';
   try {
-    const snap = await getDocs(query(collection(db, path), limit(50)));
+    const snap = await getDocs(query(collection(db, path), limit(limitCount)));
     return snap.docs.map((d) => {
       const data = d.data() as Omit<Product, 'id'>;
       const price = Number(data.price || 0);
@@ -251,7 +237,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfileDoc> {
         displayName: String(data.displayName || user.displayName || 'Aura Member'),
         email: String(data.email || user.email || ''),
         photoURL: typeof data.photoURL === 'string' ? data.photoURL : user.photoURL || undefined,
-        currency: (data.currency as CurrencyCode) || 'USD',
+        currency: (data.currency as CurrencyCode) || 'NGN',
         pushNotifications: Boolean(data.pushNotifications ?? true),
         emailNotifications: hasEmailPref ? Boolean(data.emailNotifications) : true,
         biometricSignIn: false,
@@ -267,7 +253,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfileDoc> {
       uid: user.uid,
       displayName: clampStr(user.displayName || user.email?.split('@')[0] || 'Aura Member', 80),
       email: clampStr(user.email || '', 160),
-      currency: 'USD',
+      currency: 'NGN',
       pushNotifications: false,
       emailNotifications: true,
       biometricSignIn: false,
@@ -289,7 +275,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfileDoc> {
       displayName: String(newProfile.displayName),
       email: String(newProfile.email),
       photoURL: user.photoURL || undefined,
-      currency: 'USD',
+      currency: 'NGN',
       pushNotifications: false,
       emailNotifications: true,
       biometricSignIn: false,
@@ -425,8 +411,9 @@ export async function markAllUserNotificationsRead(
 // Cart Items
 // ---------------------------------------------------------
 export async function upsertUserCartItem(uid: string, item: CartItem): Promise<void> {
-  const path = `users/${uid}/cartItems/${item.productId}`;
-  const ref = doc(db, 'users', uid, 'cartItems', item.productId);
+  const key = cartItemKey(item);
+  const path = `users/${uid}/cartItems/${key}`;
+  const ref = doc(db, 'users', uid, 'cartItems', key);
   try {
     const existing = await getDoc(ref);
     const clampedQty = Math.min(50, Math.max(1, Math.round(item.quantity)));
@@ -458,10 +445,10 @@ export async function upsertUserCartItem(uid: string, item: CartItem): Promise<v
   }
 }
 
-export async function deleteUserCartItem(uid: string, productId: string): Promise<void> {
-  const path = `users/${uid}/cartItems/${productId}`;
+export async function deleteUserCartItem(uid: string, itemKey: string): Promise<void> {
+  const path = `users/${uid}/cartItems/${itemKey}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'cartItems', productId));
+    await deleteDoc(doc(db, 'users', uid, 'cartItems', itemKey));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -511,6 +498,8 @@ export async function fetchUserAddresses(uid: string): Promise<ShippingAddress[]
         city: String(data.city || ''),
         state: String(data.state || ''),
         postalCode: String(data.postalCode || ''),
+        phone: String(data.phone || ''),
+        country: String(data.country || 'Nigeria'),
       };
     });
   } catch (error) {
@@ -532,6 +521,8 @@ export async function saveUserAddress(
     city: clampStr(addr.city, 80),
     state: clampStr(addr.state, 20),
     postalCode: clampStr(addr.postalCode, 20),
+    phone: clampStr(addr.phone || '', 24),
+    country: clampStr(addr.country || 'Nigeria', 40),
   };
   try {
     if (addr.id) {
@@ -628,18 +619,6 @@ export async function lookupPromoCode(code: string): Promise<PromoCode | null> {
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
-  }
-}
-
-export async function cancelCustomerOrder(orderId: string): Promise<void> {
-  const path = `orders/${orderId}`;
-  try {
-    await updateDoc(doc(db, 'orders', orderId), {
-      status: 'cancelled',
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -949,7 +928,7 @@ export async function adminFetchAllUsers(): Promise<UserProfileDoc[]> {
         displayName: String(data.displayName || 'Aura Member'),
         email: String(data.email || ''),
         photoURL: typeof data.photoURL === 'string' ? data.photoURL : undefined,
-        currency: (data.currency as CurrencyCode) || 'USD',
+        currency: (data.currency as CurrencyCode) || 'NGN',
         pushNotifications: Boolean(data.pushNotifications),
         emailNotifications: Boolean(data.emailNotifications ?? true),
         biometricSignIn: false,
@@ -1027,4 +1006,14 @@ export async function adminSavePromoCode(promo: Omit<PromoCode, 'id'>): Promise<
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
+}
+
+export async function subscribeNewsletter(email: string): Promise<void> {
+  const cleaned = email.trim().toLowerCase();
+  const id = cleaned.replace(/[^a-z0-9]+/g, '_').slice(0, 128);
+  await setDoc(doc(db, 'newsletterSignups', id), {
+    email: cleaned.slice(0, 160),
+    source: 'footer',
+    createdAt: serverTimestamp(),
+  });
 }

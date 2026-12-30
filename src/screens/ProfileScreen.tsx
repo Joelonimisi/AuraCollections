@@ -614,7 +614,7 @@ export function ProfileScreen() {
               <div className="flex flex-col gap-0.5">
                 <span className="font-title text-title-md text-ink">Email Notifications</span>
                 <span className="text-body-sm text-ink-2">
-                  Order receipts, shipping dispatches, and curated drop newsletters
+                  Preference saved — email sending is coming soon; updates appear in-app for now
                 </span>
               </div>
               <button

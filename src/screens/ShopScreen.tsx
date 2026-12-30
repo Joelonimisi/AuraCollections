@@ -24,6 +24,8 @@ export function ShopScreen() {
     collections,
     catalogLoading,
     seedCatalogAsAdmin,
+    loadMoreProducts,
+    hasMoreProducts,
     navigateTo,
     searchQuery,
     setSearchQuery,
@@ -685,6 +687,18 @@ export function ShopScreen() {
             })
           )}
         </section>
+
+                {hasMoreProducts && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={loadMoreProducts}
+              className="rounded-full border border-line bg-surface px-gutter-xl py-gutter-sm font-label text-label-md text-ink hover:border-primary cursor-pointer"
+            >
+              Load more pieces
+            </button>
+          </div>
+        )}
 
         <StorefrontFooter />
       </main>
